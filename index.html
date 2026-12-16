@@ -6950,6 +6950,12 @@
     fitAllPagesToScreen();
     // 紙張方向要跟隨目前分頁（月報橫向、其餘直向），確保任何時候按列印都用對的紙張
     try { applyDynamicPageSize(); } catch (e) { /* 版面未就緒不影響切頁 */ }
+    // 假期頁未顯示時量不到闊度，切過去先算駐校日期字級
+    if (tabId === 'leave' && typeof fitParkLines === 'function') {
+      fitParkLines();
+      setTimeout(fitParkLines, 60);
+      setTimeout(fitParkLines, 400);
+    }
   }
 
   // ================= 精準計算年齡 (幾歲幾個月幾天) =================
@@ -8129,6 +8135,55 @@
     el.dataset.on = on ? '0' : '1';
     if (typeof scheduleAutosave === 'function') scheduleAutosave();
   }
+  /* 駐校日期兩行：字數多就自動縮字，永遠唔會爆出格（唔靠 line-height 置中，Safari 一樣準） */
+  var __pkCtx = null;
+  function __pkMeasure(txt, px) {
+    if (!__pkCtx) { var c = document.createElement('canvas'); __pkCtx = c.getContext('2d'); }
+    __pkCtx.font = px + 'px "標楷體","DFKai-SB","BiauKai","Kaiti TC","楷体",serif';
+    return __pkCtx.measureText(txt).width;
+  }
+  function fitParkLines() {
+    var list = Array.prototype.slice.call(document.querySelectorAll('#sec-leave input.lv-parkin'));
+    if (!list.length) return;
+    var MAX = 13.2, MIN = 8.5;
+    var logo = document.querySelector('#sec-leave .lv-logo');
+    var logoL = logo ? logo.getBoundingClientRect().left : 0;
+    var best = MAX;
+    var plan = list.map(function (inp) {
+      var avail = inp.clientWidth - 0.8;          /* 留少少位畀光標 */
+      /* 右邊有 Special Olympics 標誌，文字唔可以踩過去 */
+      if (logoL) {
+        var limit = logoL - inp.getBoundingClientRect().left - 4;
+        if (limit > 20 && limit < avail) avail = limit;
+      }
+      var txt = inp.value || inp.placeholder || '';
+      var size = MAX;
+      if (avail > 10 && txt) {
+        var w = __pkMeasure(txt, MAX * 96 / 72);
+        if (w > avail) size = MAX * avail / w;
+      }
+      if (size < best) best = size;
+      return inp;
+    });
+    if (best < MIN) best = MIN;
+    /* 兩行用同一個字級，睇落整齊 */
+    plan.forEach(function (inp) { inp.style.fontSize = best.toFixed(2) + 'pt'; });
+  }
+  function bindParkFit() {
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave input.lv-parkin'), function (inp) {
+      if (inp.dataset.pkFit) return;
+      inp.dataset.pkFit = '1';
+      inp.addEventListener('input', fitParkLines);
+      inp.addEventListener('change', fitParkLines);
+    });
+    fitParkLines();
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(fitParkLines);
+    }
+    window.addEventListener('resize', fitParkLines);
+    setTimeout(fitParkLines, 200);
+    setTimeout(fitParkLines, 900);
+  }
   function serializeLeaveForm() {
     var vals = {}, chks = {};
     document.querySelectorAll('#sec-leave [data-lv]').forEach(function (el) {
@@ -8161,6 +8216,7 @@
         el.value = vals[k];
       }
     });
+    if (typeof fitParkLines === 'function') fitParkLines();
   }
   function printLeavePage() { window.print(); }
   (function initLeaveForm() {
@@ -8187,6 +8243,8 @@
         if (typeof scheduleAutosave === 'function') scheduleAutosave();
       });
     });
+
+    bindParkFit();
 
     var logo = document.querySelector('#sec-leave .lv-logo img');
     var src = document.querySelector('.mp-logo img');
