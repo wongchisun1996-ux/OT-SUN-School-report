@@ -684,7 +684,7 @@
   #sec-leave .lv-il > * { position: absolute; top: 0; }
   #sec-leave .lv-k { position: absolute; top: 0; font-weight: 700; }
   #sec-leave .lv-il .lv-w { border-bottom: 0.75pt solid #000; }
-  #sec-leave .lv-il .lv-dtbox { border-bottom: 0.75pt solid #000; }
+  /* 日期格唔畫整條線：空白時只有數字位嘅短線，填咗就淨係字（同全頁一致） */
   #sec-leave .lv-w { border: none; background: transparent; font-family: inherit; font-size: 11pt; height: 6.35mm; line-height: 6.35mm; padding: 0; }
   #sec-leave table.lv-sick input.lv-w { top: 0; height: 6.15mm; line-height: 6.15mm; }
   #sec-leave .lv-depts { position: absolute; top: 0; white-space: nowrap; }
@@ -699,9 +699,31 @@
     background: transparent; text-align: left; padding: 0; margin: 0;
     font-family: inherit; font-size: 10pt; height: 5.3mm; line-height: 5.25mm;
   }
-  /* 未填：空白位靠佔位底線；填咗日期：整條底線出現（同原件一樣） */
-  #sec-leave .lv-date:not(:placeholder-shown) { border-bottom-color: #000; }
-  #sec-leave .lv-dtbox-in .lv-date:not(:placeholder-shown) { border-bottom-color: #000; }
+  /* 日期欄拆成「數字格 ＋ 年／月／日」：淨係數字下面有線，年／月／日冇線（填咗都一樣） */
+  #sec-leave input.lv-date.lv-master {
+    position: absolute; left: 0; top: 0; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none; border: 0;
+  }
+  #sec-leave .lv-dseg {
+    position: absolute; left: 0; right: 0; bottom: 0.15mm;
+    display: flex; align-items: stretch; height: 5.3mm;
+    font-family: inherit; font-size: 10pt; color: #000;
+  }
+  #sec-leave .lv-dtbox-in .lv-dseg { bottom: 0; height: 5.2mm; font-size: 10pt; }
+  #sec-leave table.lv-approve .lv-dseg { font-size: 8.6pt; }
+  #sec-leave .lv-dseg .lv-dnum {
+    flex: 1 1 0; min-width: 0; height: 5.3mm; padding: 0; margin: 0;
+    border: none; border-bottom: 0.75pt solid #000; box-sizing: border-box;
+    background: transparent; text-align: center; font-family: inherit;
+    font-size: inherit; line-height: 5.1mm; color: #000; outline: none;
+  }
+  #sec-leave .lv-dtbox-in .lv-dseg .lv-dnum { height: 5.2mm; line-height: 5.0mm; }
+  #sec-leave .lv-dseg .lv-dnum.seg-y { flex-grow: 1; }
+  #sec-leave .lv-dseg i {
+    flex: 0 0 auto; font-style: normal; height: 5.3mm;
+    line-height: 5.3mm; padding: 0 0.2mm;
+  }
+  #sec-leave .lv-dtbox-in .lv-dseg i { height: 5.2mm; line-height: 5.2mm; }
   /* 打勾格（自繪，唔靠 ☑ 字形） */
   #sec-leave .lv-chk {
     display: inline-block; width: 3.5mm; height: 3.5mm; border: 0.5pt solid #000;
@@ -6953,8 +6975,10 @@
     // 假期頁未顯示時量不到闊度，切過去先算駐校日期字級
     if (tabId === 'leave' && typeof fitParkLines === 'function') {
       fitParkLines();
-      setTimeout(fitParkLines, 60);
-      setTimeout(fitParkLines, 400);
+      if (typeof fitDateFields === 'function') fitDateFields();
+      if (typeof fitDnumFields === 'function') fitDnumFields();
+      setTimeout(function () { fitParkLines(); if (typeof fitDateFields === 'function') fitDateFields(); if (typeof fitDnumFields === 'function') fitDnumFields(); }, 60);
+      setTimeout(function () { fitParkLines(); if (typeof fitDateFields === 'function') fitDateFields(); if (typeof fitDnumFields === 'function') fitDnumFields(); }, 400);
     }
   }
 
@@ -8169,6 +8193,182 @@
     /* 兩行用同一個字級，睇落整齊 */
     plan.forEach(function (inp) { inp.style.fontSize = best.toFixed(2) + 'pt'; });
   }
+  /* ===== 日期欄分段：數字格有底線、年／月／日 冇線 ===== */
+  function segFmtVal(fmt, y, m, d) {
+    if (!y || !m || !d) return '';
+    if (fmt === 'dmy') return d + '/' + m + '/' + y;
+    if (fmt === 'short') return parseInt(m, 10) + '\u6708' + parseInt(d, 10) + '\u65e5';
+    return y + ' \u5e74 ' + parseInt(m, 10) + ' \u6708 ' + parseInt(d, 10) + ' \u65e5';
+  }
+  function segParseVal(v) {
+    v = (v || '').replace(/\s+/g, ' ').trim();
+    var out = { y: '', m: '', d: '' };
+    if (!v) return out;
+    var a = v.match(/(\d{3,4})\s*\u5e74\s*(\d{1,2})\s*\u6708\s*(\d{1,2})\s*\u65e5/);
+    if (a) { out.y = a[1]; out.m = ('0' + a[2]).slice(-2); out.d = ('0' + a[3]).slice(-2); return out; }
+    var b = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (b) { out.d = ('0' + b[1]).slice(-2); out.m = ('0' + b[2]).slice(-2); out.y = b[3]; return out; }
+    return out;
+  }
+  function syncSegs(master, wrap) {
+    if (master._segBusy) return;
+    var g = segParseVal(master.value);
+    Array.prototype.forEach.call(wrap.querySelectorAll('.lv-dnum'), function (i) {
+      i.value = g[i.getAttribute('data-seg')] || '';
+    });
+    master.dataset.iso = (g.y && g.m && g.d) ? (g.y + '-' + g.m + '-' + g.d) : '';
+    if (typeof fitDnumFields === 'function') fitDnumFields();
+  }
+  function composeFromSegs(master, wrap) {
+    var g = {};
+    Array.prototype.forEach.call(wrap.querySelectorAll('.lv-dnum'), function (i) {
+      g[i.getAttribute('data-seg')] = (i.value || '').replace(/\D/g, '');
+    });
+    var ok = (g.y && g.y.length === 4 && g.m && g.m.length && g.d && g.d.length);
+    master._segBusy = 1;
+    var mm = ('0' + (g.m || '')).slice(-2), dd = ('0' + (g.d || '')).slice(-2);
+    master.value = ok ? segFmtVal(master.dataset.df || 'cmd', g.y, mm, dd) : '';
+    master.dataset.iso = ok ? (g.y + '-' + mm + '-' + dd) : '';
+    master._segBusy = 0;
+    if (typeof fitDnumFields === 'function') fitDnumFields();
+    if (typeof scheduleAutosave === 'function') scheduleAutosave();
+  }
+  function buildDateSegs() {
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave input.lv-date'), function (master) {
+      if (master.dataset.segBuilt) return;
+      master.dataset.segBuilt = '1';
+      var fmt = master.dataset.df || 'cmd';
+      var box = master.parentElement;
+      var wrap = document.createElement('span');
+      wrap.className = 'lv-dseg';
+      var parts = (fmt === 'dmy')
+        ? [['d', ''], ['', '/'], ['m', ''], ['', '/'], ['y', '']]
+        : [['y', ''], ['', '\u5e74'], ['m', ''], ['', '\u6708'], ['d', ''], ['', '\u65e5']];
+      parts.forEach(function (pt) {
+        if (!pt[0]) {
+          var it = document.createElement('i');
+          it.textContent = pt[1];
+          wrap.appendChild(it);
+        } else {
+          var inp = document.createElement('input');
+          inp.type = 'text';
+          inp.setAttribute('inputmode', 'numeric');
+          inp.className = 'lv-dnum seg-' + pt[0];
+          inp.maxLength = (pt[0] === 'y') ? 4 : 2;
+          inp.setAttribute('data-seg', pt[0]);
+          wrap.appendChild(inp);
+        }
+      });
+      box.appendChild(wrap);
+      master.classList.add('lv-master');
+      master.tabIndex = -1;
+
+      master.addEventListener('input', function () { syncSegs(master, wrap); });
+      master.addEventListener('change', function () { syncSegs(master, wrap); });
+
+      /* 撳數字格＝開月曆（同以前一樣）；只喺 ` `.lv-dnum` 上反應，唔會俾 document 嘅關窗邏輯搶先 */
+      wrap.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.classList || !t.classList.contains('lv-dnum')) return;
+        e.stopPropagation();
+        e.preventDefault();
+        if (typeof dfOpen !== 'function') return;
+        if (typeof dfCb !== 'undefined' && dfCb === master) dfClosePop();
+        else dfOpen(master);
+      });
+      wrap.addEventListener('input', function (e) {
+        var t = e.target;
+        if (!t || !t.classList || !t.classList.contains('lv-dnum')) return;
+        var lim = t.maxLength;
+        var clean = (t.value || '').replace(/\D/g, '').slice(0, lim);
+        if (clean !== t.value) t.value = clean;
+        if (clean.length >= lim) {
+          var all = wrap.querySelectorAll('.lv-dnum');
+          for (var i = 0; i < all.length; i++) {
+            if (all[i] === t && all[i + 1]) { try { all[i + 1].focus(); } catch (err) {} break; }
+          }
+        }
+        composeFromSegs(master, wrap);
+      });
+      wrap.addEventListener('change', function () { composeFromSegs(master, wrap); });
+
+      syncSegs(master, wrap);
+    });
+  }
+
+  /* 數字格：字長過格就自動縮字；同一格日期三個數字用同一字級，睇落整齊 */
+  function fitDnumFields() {
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave .lv-dseg'), function (wrap) {
+      var nums = wrap.querySelectorAll('.lv-dnum');
+      if (!nums.length) return;
+      var best = null;
+      Array.prototype.forEach.call(nums, function (inp) {
+        if (!inp.dataset.baseFs) {
+          var f0 = parseFloat(getComputedStyle(inp).fontSize);
+          if (!f0 || isNaN(f0)) f0 = 13.33;
+          inp.dataset.baseFs = f0;
+        }
+        var base = parseFloat(inp.dataset.baseFs);
+        inp.style.fontSize = base.toFixed(2) + 'px';
+        var avail = inp.clientWidth - 0.6;
+        if (avail <= 6) return;
+        var txt = inp.value || '';
+        var sz = base;
+        if (txt) {
+          var w = __pkMeasure(txt, base);
+          if (w > avail) sz = base * avail / w;
+        }
+        var floorPx = Math.max(base * 0.70, 10.5);
+        if (sz < floorPx) sz = floorPx;
+        if (best === null || sz < best) best = sz;
+      });
+      if (best === null) return;
+      Array.prototype.forEach.call(nums, function (inp) {
+        inp.style.fontSize = best.toFixed(2) + 'px';
+      });
+      /* 用實際 scrollWidth 再校一次（同一組一齊收） */
+      var guard = 0, need = false;
+      do {
+        need = false;
+        Array.prototype.forEach.call(nums, function (inp) {
+          if (inp.scrollWidth - inp.clientWidth > 1.5) need = true;
+        });
+        if (need) {
+          best -= 0.15; guard++;
+          var floor2 = 10.5;
+          if (best < floor2) best = floor2;
+          Array.prototype.forEach.call(nums, function (inp) { inp.style.fontSize = best.toFixed(2) + 'px'; });
+        }
+      } while (need && guard < 20 && best > 10.5);
+    });
+  }
+
+  /* 日期欄：一律唔會因為字長而爆格（審批嗰種 28mm 窄格用 8.6pt 都會超，所以統一縮字） */
+  function fitDateFields() {
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave input.lv-date'), function (inp) {
+      if (!inp.dataset.baseFs) {
+        var fs0 = parseFloat(getComputedStyle(inp).fontSize);
+        if (!fs0 || isNaN(fs0)) fs0 = 13.33;
+        inp.dataset.baseFs = fs0;
+      }
+      var base = parseFloat(inp.dataset.baseFs);
+      var avail = inp.clientWidth - 1;
+      if (avail <= 10) return;
+      var txt = inp.value || '';
+      inp.style.fontSize = base.toFixed(2) + 'px';
+      if (!txt) return;
+      var sz = base;
+      var w = __pkMeasure(txt, base);
+      if (w > avail) sz = base * avail / w;      /* 先按量度結果收 */
+      inp.style.fontSize = sz.toFixed(2) + 'px';
+      /* 再用實際 scrollWidth 校準（唔同字形寬度有差），每次收 0.2px */
+      var guard = 0;
+      while (inp.scrollWidth > inp.clientWidth && sz > base * 0.70 && guard < 24) {
+        sz -= 0.2; guard++;
+        inp.style.fontSize = sz.toFixed(2) + 'px';
+      }
+    });
+  }
   function bindParkFit() {
     Array.prototype.forEach.call(document.querySelectorAll('#sec-leave input.lv-parkin'), function (inp) {
       if (inp.dataset.pkFit) return;
@@ -8176,11 +8376,25 @@
       inp.addEventListener('input', fitParkLines);
       inp.addEventListener('change', fitParkLines);
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave input.lv-date'), function (inp) {
+      if (inp.dataset.dfFit) return;
+      inp.dataset.dfFit = '1';
+      inp.addEventListener('input', fitDateFields);
+      inp.addEventListener('change', fitDateFields);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave .lv-dnum'), function (inp) {
+      if (inp.dataset.dnFit) return;
+      inp.dataset.dnFit = '1';
+      inp.addEventListener('input', fitDnumFields);
+      inp.addEventListener('change', fitDnumFields);
+    });
     fitParkLines();
+    fitDateFields();
+    fitDnumFields();
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-      document.fonts.ready.then(fitParkLines);
+      document.fonts.ready.then(function () { fitParkLines(); fitDateFields(); });
     }
-    window.addEventListener('resize', fitParkLines);
+    window.addEventListener('resize', function () { fitParkLines(); fitDateFields(); fitDnumFields(); });
     setTimeout(fitParkLines, 200);
     setTimeout(fitParkLines, 900);
   }
@@ -8216,7 +8430,12 @@
         el.value = vals[k];
       }
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave input.lv-date.lv-master'), function (m) {
+      m.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     if (typeof fitParkLines === 'function') fitParkLines();
+    if (typeof fitDateFields === 'function') fitDateFields();
+    if (typeof fitDnumFields === 'function') fitDnumFields();
   }
   function printLeavePage() { window.print(); }
   (function initLeaveForm() {
@@ -8244,6 +8463,7 @@
       });
     });
 
+    buildDateSegs();
     bindParkFit();
 
     var logo = document.querySelector('#sec-leave .lv-logo img');
