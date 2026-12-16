@@ -664,6 +664,165 @@
     input.d2-date::placeholder { color: transparent !important; }
   }
 
+  /* ================= 假期申請表（A4 直向，逐項對照《假期申請表26-27學年.pdf》座標） ================= */
+  #sec-leave .lv-toolbar { display: flex; align-items: center; gap: 4mm; margin: 0 0 4mm; flex-wrap: wrap; }
+  #sec-leave .lv-tip { font-size: 12px; color: #6b7280; }
+  #sec-leave .lv-page { padding: 0 !important; overflow: hidden; }
+  #sec-leave .lv-inner {
+    position: relative; display: block; width: 210mm; height: 297mm; margin: 0; padding: 0;
+    font-family: var(--doc-font); font-size: 12pt; line-height: 1; color: #000;
+  }
+  #sec-leave .lv-abs { position: absolute; }
+  #sec-leave .lv-park1 { top: 9.9mm; left: 5.4mm; font-size: 13.2pt; }
+  #sec-leave .lv-park2 { top: 16.5mm; left: 5.4mm; font-size: 13.2pt; }
+  #sec-leave .lv-logo { top: 5.0mm; left: 96.9mm; width: 19.9mm; text-align: center; line-height: 0; }
+  #sec-leave .lv-logo img { width: 19.9mm; height: auto; }
+  #sec-leave .lv-title { top: 31.2mm; left: 21.4mm; width: 172.7mm; text-align: center; font-size: 16pt; font-weight: 700; letter-spacing: 0; }
+  /* 基本資料 */
+  #sec-leave .lv-info { top: 41.6mm; left: 21.4mm; width: 172.7mm; height: 25.4mm; }
+  #sec-leave .lv-il { position: absolute; left: 0; right: 0; height: 6.35mm; line-height: 6.35mm; white-space: nowrap; }
+  #sec-leave .lv-il > * { position: absolute; top: 0; }
+  #sec-leave .lv-k { position: absolute; top: 0; font-weight: 700; }
+  #sec-leave .lv-il .lv-w { border-bottom: 0.75pt solid #000; }
+  #sec-leave .lv-il .lv-dtbox { border-bottom: 0.75pt solid #000; }
+  #sec-leave .lv-w { border: none; background: transparent; font-family: var(--doc-font); font-size: 11pt; height: 6.35mm; line-height: 6.35mm; padding: 0; }
+  #sec-leave .lv-depts { position: absolute; top: 0; white-space: nowrap; }
+  /* 日期欄 */
+  #sec-leave .lv-dtbox { position: absolute; top: 0; height: 100%; display: flex; align-items: center; }
+  #sec-leave .lv-il .lv-dtbox { height: 6.35mm; }
+  #sec-leave .lv-date {
+    width: 100%; border: none; background: transparent; text-align: left;
+    font-family: var(--doc-font); font-size: 9.5pt; height: 6.35mm; line-height: 6.35mm; padding: 0;
+  }
+  /* 打勾格（自繪，唔靠 ☑ 字形） */
+  #sec-leave .lv-chk {
+    display: inline-block; width: 3.5mm; height: 3.5mm; border: 0.5pt solid #000;
+    background: #fff; vertical-align: -0.55mm; position: relative; cursor: pointer;
+  }
+  #sec-leave .lv-chk[data-on="1"]::after {
+    content: ""; position: absolute; left: 0.75mm; top: 0.1mm; width: 1.5mm; height: 2.5mm;
+    border: solid #000; border-width: 0 0.5mm 0.5mm 0; transform: rotate(40deg);
+  }
+  /* 表格共用 */
+  #sec-leave table.lv { position: absolute; border-collapse: collapse; table-layout: fixed; }
+  #sec-leave table.lv td, #sec-leave table.lv th {
+    border: 0.75pt solid #000; font-size: 12pt; padding: 0; line-height: 1.1; vertical-align: middle;
+  }
+  #sec-leave table.lv th { font-weight: 400; text-align: center; }
+  /* 周休日 */
+  #sec-leave table.lv-week tr.lv-wk-h td { height: 6.2mm; }
+  #sec-leave table.lv-week tr.lv-wk-am td { height: 5.55mm; }
+  #sec-leave table.lv-week tr.lv-wk-pm td { height: 4.95mm; }
+  #sec-leave table.lv-week { border: 0.75pt solid #000; }
+  #sec-leave table.lv-week td { text-align: center; border: none; }
+  #sec-leave table.lv-week td.lv-wk-lab { text-align: left; padding-left: 2mm; font-weight: 700; letter-spacing: 0.12em; white-space: nowrap; }
+  #sec-leave table.lv-week tr.lv-wk-am td:first-child,
+  #sec-leave table.lv-week tr.lv-wk-pm td:first-child { text-align: right; font-weight: 400; letter-spacing: 0; padding: 0 2.2mm 0 0; }
+  /* 灰／黑橫幅 */
+  #sec-leave table.lv-bandtbl { position: absolute; border-collapse: collapse; table-layout: fixed; }
+  #sec-leave table.lv-bandtbl td.lv-band {
+    border: none; background: #cccccc; text-align: center; font-size: 12pt; font-weight: 700;
+    height: 6.35mm; line-height: 7.2mm; padding: 0;
+  }
+  #sec-leave table.lv-bandtbl td.lv-band-dark { background: #666666; }
+  #sec-leave table.lv-bandtbl td.lv-band-black { background: #000; color: #fff; }
+  /* 與強制假期重疊 */
+  #sec-leave table.lv-overlap td { vertical-align: top; border: none; }
+  #sec-leave table.lv-overlap td:first-child { border-left: 0.75pt solid #000; }
+  #sec-leave table.lv-overlap td:last-child { border-right: 0.75pt solid #000; }
+  #sec-leave table.lv-overlap tr:first-child td { border-top: 0.75pt solid #000; }
+  #sec-leave table.lv-overlap tr:last-child td { border-bottom: 0.75pt solid #000; }
+  #sec-leave table.lv-overlap td.lv-ovl { padding: 1.3mm 0 0.9mm 2.6mm; position: relative; }
+  #sec-leave table.lv-overlap td.lv-ovl .lv-ovl-bot { position: absolute; left: 2.6mm; bottom: 1.0mm; }
+  #sec-leave table.lv-overlap td.lv-ovr { padding: 0.9mm 0.6mm 0.9mm 0; }
+  #sec-leave table.lv-overlap td.lv-ovr > div { height: 5.95mm; line-height: 5.95mm; white-space: nowrap; }
+  /* 主表／病假：原件只有外框，內部無橫線（只在「新更改」前有一條） */
+  #sec-leave table.lv-main td, #sec-leave table.lv-sick td { border: none; }
+  #sec-leave table.lv-main td:first-child, #sec-leave table.lv-sick td:first-child { border-left: 0.75pt solid #000; }
+  #sec-leave table.lv-main td:last-child, #sec-leave table.lv-sick td:last-child { border-right: 0.75pt solid #000; }
+  #sec-leave table.lv-main tr:last-child td, #sec-leave table.lv-sick tr:last-child td { border-bottom: 0.75pt solid #000; }
+  #sec-leave table.lv-sick tr:first-child td { border-top: 0.75pt solid #000; }
+  #sec-leave table.lv-bandtbl td.lv-band-line { border-top: 0.75pt solid #000; }
+  #sec-leave table.lv-bandtbl td.lv-band-box { border-top: 0.75pt solid #000; border-bottom: 0.75pt solid #000; }
+  #sec-leave .lv-w-none { border-bottom: none !important; }
+  /* 主表 */
+  #sec-leave table.lv-main td, #sec-leave table.lv-sick td, #sec-leave table.lv-special td,
+  #sec-leave table.lv-approve td { position: relative; padding: 0; white-space: nowrap; }
+  #sec-leave table.lv-main td > span, #sec-leave table.lv-sick td > span,
+  #sec-leave table.lv-special td > span { position: absolute; top: 0; height: 100%; display: flex; align-items: center; }
+  #sec-leave .lv-tight { letter-spacing: -0.12mm; }
+  #sec-leave .lv-dtbox-in { display: inline-block; position: relative; top: -1.6mm; vertical-align: baseline; }
+  #sec-leave .lv-dtbox-in .lv-date { width: 100%; font-size: 8pt; height: 4.6mm; line-height: 4.6mm; }
+  #sec-leave table.lv-main tr.lv-r0 td { text-align: right; padding-right: 3mm; font-weight: 700; height: 7.4mm; }
+  #sec-leave table.lv-main tr td { height: 6.35mm; }
+  #sec-leave table.lv-main tr:nth-child(5) td { height: 6.5mm; }
+  #sec-leave table.lv-main tr:nth-child(8) td { height: 5.4mm; }
+  #sec-leave table.lv-sick tr:nth-child(1) td { height: 6.6mm; }
+  #sec-leave table.lv-sick tr:nth-child(2) td { height: 6.5mm; }
+  #sec-leave table.lv-special tr td { height: 6.54mm; }
+  #sec-leave table.lv-main td > span { position: absolute; top: 0; height: 100%; line-height: inherit; }
+  #sec-leave .lv-dtbox > .lv-date { position: relative; top: -1.6mm; }
+  /* 未填日期時，原檔係黑色「＿＿年＿＿月＿＿日」底線，唔用灰色提示色 */
+  #sec-leave .lv-date::placeholder,
+  #sec-leave .lv-ap-date::placeholder { color: #000; opacity: 1; -webkit-text-fill-color: #000; }
+  #sec-leave .lv-special .lv-dtbox > .lv-date, #sec-leave .lv-sick .lv-dtbox > .lv-date { top: -0.7mm; }
+  #sec-leave table.lv-approve td > .lv-dtbox-in { top: 0; }
+  #sec-leave .lv-mlab { left: 2.2mm; top: -0.9mm; position: relative; }
+  #sec-leave .lv-mzhi { text-align: center; }
+  #sec-leave .lv-slot {
+    width: 100%; height: 6.6mm; border: none; background: transparent; text-align: left; position: relative; top: -1.0mm;
+    font-family: inherit; font-size: 11pt; padding: 0; display: block; white-space: nowrap;
+    color: #000; cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  #sec-leave .lv-slot .o {
+    position: relative; display: inline-block; padding: 0 0.15mm;
+    height: 4.3mm; line-height: 4.3mm; vertical-align: middle;
+  }
+  #sec-leave .lv-slot .o.on::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: calc(100% + 2.9mm); height: 5.75mm; transform: translate(-50%, -50%);
+    border: 1pt solid #000; border-radius: 50%;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  /* 特別假期／病假共用 label 對位 */
+  #sec-leave .lv-num {
+    border: none; border-bottom: 0.75pt solid #000; background: transparent; width: 8mm; text-align: center; padding: 0;
+    font-family: var(--doc-font); font-size: 11pt;
+  }
+  /* 審批 */
+  #sec-leave table.lv-approve td { padding: 0; vertical-align: top; position: relative; }
+  #sec-leave .lv-ap-sign { position: absolute; left: 2mm; right: 2mm; bottom: 9.9mm; border-bottom: 0.75pt solid #000; height: 0; }
+  #sec-leave .lv-ap-cap { position: absolute; left: 0; right: 0; bottom: 1.1mm; text-align: center; font-weight: 700; }
+  #sec-leave table.lv-approve td.lv-ap-idea { padding: 0.4mm 2mm 1.2mm 2.2mm; }
+  #sec-leave .lv-ap-ok { text-align: left; padding-left: 2mm; }
+  #sec-leave .lv-ap-date { position: absolute; left: 2mm; bottom: 2.7mm; font-size: 11.5pt; }
+  #sec-leave table.lv-approve input.lv-date { font-size: 10pt; }
+  /* 頁面字體：標楷體（同其他報告頁一致，用戶指定） */
+  #sec-leave .lv-inner,
+  #sec-leave .lv-inner input,
+  #sec-leave .lv-inner select,
+  #sec-leave .lv-inner textarea,
+  #sec-leave .lv-inner table td, #sec-leave .lv-inner table th {
+    font-family: "標楷體", "DFKai-SB", "BiauKai", "Kaiti TC", "楷体",
+                 "AR PL UKai TW", "AR PL UKai TW MBE", "Noto Serif CJK TC", serif;
+  }
+  #sec-leave input.lv-parkin {
+    width: 101mm; height: 6.2mm; line-height: 6.2mm; border: none; background: transparent;
+    padding: 0; margin: 0; color: #000; font-size: 13.2pt; outline: none;
+  }
+  #sec-leave input.lv-parkin::placeholder { color: #9ca3af; }
+  /* 注腳／頁腳 */
+  #sec-leave .lv-foot-note { top: 281.6mm; left: 24mm; width: 168mm; font-size: 7.5pt; line-height: 1.3; letter-spacing: -0.05mm; }
+  #sec-leave .lv-frule { top: 288.6mm; left: 0; width: 210mm; border-top: 0.75pt solid #000; }
+  #sec-leave .lv-file-foot {
+    top: 290.2mm; left: 24mm; width: 166mm; font-size: 9.9pt;
+    display: flex; justify-content: space-between;
+  }
+  @media print {
+    #sec-leave .lv-page { padding: 0 !important; }
+    #sec-leave .lv-date::placeholder { color: transparent !important; }
+  }
+
   /* ================= 月報（對照《MSO-日報.docx》範本版面，A4 橫向） ================= */
   .a4-page.mp-page {
     width: 297mm;
@@ -2698,6 +2857,7 @@
     <button class="tab-btn" onclick="switchTab('closing', this)">3. 結案報告</button>
     <button class="tab-btn" onclick="switchTab('daily', this)">4. 治療日報</button>
     <button class="tab-btn" onclick="switchTab('monthly', this)">5. 月報（矩陣）</button>
+    <button class="tab-btn" onclick="switchTab('leave', this)">6. 假期申請</button>
   </div>
 
   <div class="action-group">
@@ -3303,6 +3463,126 @@
   <!-- =====================================================================
        模組 5：月報（矩陣式訓練紀錄，版面依 MSO-日報.docx 範本，A4 橫向）
        ===================================================================== -->
+
+  <div id="sec-leave" class="doc-section">
+    <div class="lv-toolbar no-print">
+      <button class="btn btn-primary" onclick="printLeavePage()">🖨️ 列印 A4 假期申請表</button>
+      <span class="lv-tip">☐ 撳一下就打勾；日期撳一下開月曆。</span>
+    </div>
+    <div class="a4-responsive-wrapper">
+      <div class="a4-page lv-page">
+        <div class="page-inner lv-inner">
+
+          <div class="lv-abs lv-park1"><input class="lv-parkin" data-lv="park1" value="駐校日期：星期三、四、五　石排灣公立學校"></div>
+          <div class="lv-abs lv-park2"><input class="lv-parkin" data-lv="park2" value="駐校日期：星期一、二　鄭觀應公立學校"></div>
+          <div class="lv-abs lv-logo"><img alt="澳門特殊奧運會會徽"></div>
+          <div class="lv-abs lv-title">假期申請表</div>
+
+          <div class="lv-abs lv-info">
+            <div class="lv-il">
+              <span class="lv-k" style="left:2mm">中文姓名（跟證件正楷）：</span>
+              <input class="lv-w" data-lv="cn" value="黃智生" style="left:52.5mm;width:38.1mm">
+              <span class="lv-k" style="left:90.6mm">申請日期：</span>
+              <span class="lv-dtbox" style="left:111.8mm;width:36mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="apply" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span>
+              <span class="lv-k" style="left:149.9mm">（必須填寫）</span>
+            </div>
+            <div class="lv-il" style="top:6.35mm">
+              <span class="lv-k" style="left:2mm">英文姓名（跟證件正楷）：</span>
+              <input class="lv-w" data-lv="en" value="WONG CHI SANG" style="left:52.5mm;width:38.1mm">
+            </div>
+            <div class="lv-il" style="top:12.7mm">
+              <span class="lv-k" style="left:2mm">所屬部門：</span>
+              <span class="lv-depts" style="left:24.5mm"><span class="lv-chk" data-lv="dept_xz" data-on="0"></span>行政部<span style="display:inline-block;width:2.1mm"></span><span class="lv-chk" data-lv="dept_ty" data-on="0"></span>體育部<span style="display:inline-block;width:2.1mm"></span><span class="lv-chk" data-lv="dept_tj" data-on="1"></span>特教部<span style="display:inline-block;width:2.1mm"></span><span class="lv-chk" data-lv="dept_sq" data-on="0"></span>社區支援<span style="display:inline-block;width:2.1mm"></span><span class="lv-chk" data-lv="dept_zf" data-on="0"></span>職業復康<span style="display:inline-block;width:2.1mm"></span><span class="lv-chk" data-lv="dept_dx" data-on="0"></span>大小社企<span style="display:inline-block;width:2.1mm"></span><span class="lv-chk" data-lv="dept_jz" data-on="0"></span>甲子園</span>
+            </div>
+            <div class="lv-il" style="top:19.05mm">
+              <span class="lv-k" style="left:2mm">職　　位：</span>
+              <input class="lv-w lv-w-none" data-lv="post" value="職業治療師" style="left:23.2mm;width:34mm">
+            </div>
+          </div>
+
+          <table class="lv lv-week" style="top:66.9mm;left:21.4mm;width:172.7mm">
+            <colgroup><col style="width:24.9mm"><col><col><col><col><col><col><col></colgroup>
+            <tr class="lv-wk-h"><td class="lv-wk-lab">周休日：</td><td>周一</td><td>周二</td><td>周三</td><td>周四</td><td>周五</td><td>周六</td><td>週日</td></tr>
+            <tr class="lv-wk-am"><td>上午</td><td><span class="lv-chk" data-lv="wk_一_am" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_二_am" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_三_am" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_四_am" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_五_am" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_六_am" data-on="1"></span></td><td><span class="lv-chk" data-lv="wk_日_am" data-on="1"></span></td></tr>
+            <tr class="lv-wk-pm"><td>下午</td><td><span class="lv-chk" data-lv="wk_一_pm" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_二_pm" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_三_pm" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_四_pm" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_五_pm" data-on="0"></span></td><td><span class="lv-chk" data-lv="wk_六_pm" data-on="1"></span></td><td><span class="lv-chk" data-lv="wk_日_pm" data-on="1"></span></td></tr>
+          </table>
+
+          <table class="lv-bandtbl" style="top:86.5mm;left:24mm;width:166mm"><tr><td class="lv-band">假期申請</td></tr></table>
+
+          <table class="lv lv-overlap" style="top:92.9mm;left:21.4mm;width:172.7mm">
+            <colgroup><col style="width:39.5mm"><col></colgroup>
+            <tr>
+              <td class="lv-ovl">
+                <div><b>與強制假期重疊</b></div>
+                <div class="lv-ovl-bot">共<input class="lv-num" data-lv="tot_overlap" data-word-empty="＿＿" style="width:7.9mm;margin:0 0 0 1.3mm">日</div>
+              </td>
+              <td class="lv-ovr">
+                <div>因週休與 <input class="lv-w" data-lv="holiday" style="position:static;width:24mm;height:auto;line-height:1"> 假期重疊，現申請補假：</div>
+                <div><span class="lv-chk" data-lv="over_c" data-on="0"></span><span class="lv-dtbox-in" style="width:30mm;margin-left:0.6mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="over_f" placeholder="＿＿/＿＿/＿＿" data-word-empty="＿＿/＿＿/＿＿"></span><span style="padding:0 3.9mm 0 10.5mm">至</span><span class="lv-dtbox-in" style="width:30mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="over_t" placeholder="＿＿/＿＿/＿＿" data-word-empty="＿＿/＿＿/＿＿"></span><span style="padding-left:7.8mm">全日</span></div>
+                <div><span class="lv-chk" data-lv="over_30" data-on="1" style="margin-right:0.6mm"></span>因工作需要無法於 30 日內補休，本人與主管協調後同意轉成補假</div>
+                <div class="lv-tight">** 此補假必須於強制假期後 30 日內申請；如不申請即等同放棄補假。</div>
+              </td>
+            </tr>
+          </table>
+
+          <div class="lv-abs no-word" style="top:156.8mm;left:22mm;width:170.3mm;border-top:0.75pt solid #000"></div>
+          <table class="lv-bandtbl" style="top:118.4mm;left:22mm;width:170.3mm"><tr><td class="lv-band lv-band-dark lv-band-box">（<span class="lv-chk" data-lv="plan_y" data-on="0" style="margin-right:0.6mm"></span>是 / <span class="lv-chk" data-lv="plan_n" data-on="0" style="margin-right:0.6mm"></span>否）已在年度計劃中</td></tr></table>
+
+          <table class="lv lv-main" style="top:125.1mm;left:21.4mm;width:172.7mm">
+            <colgroup><col></colgroup>
+            <tr class="lv-r0"><td>*半日假及全日假期請分行填寫申請</td></tr>
+            <tr class=""><td><span class="lv-mlab"><span class="lv-chk" data-lv="l1a" data-on="0"></span>申請/<span class="lv-chk" data-lv="l1b" data-on="0"></span>取消年假</span><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a1_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a1_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s1" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr><tr class=""><td><span class="lv-mlab"><span class="lv-chk" data-lv="l2a" data-on="0"></span>申請/<span class="lv-chk" data-lv="l2b" data-on="0"></span>取消補假</span><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a2_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a2_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s2" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr><tr class=""><td><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a3_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a3_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s3" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr><tr class=""><td><span class="lv-mlab">共<input class="lv-num" data-lv="tot1" data-word-empty="＿＿" style="width:7.9mm;margin:0 0 0 1.3mm">日</span><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a4_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a4_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s4" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr><tr class=""><td><span class="lv-mlab"><b>新更改</b></span><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a5_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a5_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s5" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr><tr class=""><td><span class="lv-mlab">年假/補假日期</span><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a6_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a6_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s6" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr><tr class=""><td><span class="lv-mlab">共<input class="lv-num" data-lv="tot2" data-word-empty="＿＿" style="width:7.9mm;margin:0 0 0 1.3mm">日</span><span class="lv-dtbox" style="left:44.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a7_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span class="lv-mzhi" style="left:84mm;width:8mm">至</span><span class="lv-dtbox" style="left:92.1mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="a7_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:129.9mm;width:41.6mm"><span class="lv-slot" data-lv="s7" data-val=""><span class="o" data-v="上午">上午</span>/<span class="o" data-v="下午">下午</span>/<span class="o" data-v="晚上">晚上</span>/<span class="o" data-v="全日">全日</span></span></span></td></tr>
+          </table>
+
+          <table class="lv-bandtbl" style="top:176.3mm;left:24mm;width:166mm"><tr><td class="lv-band lv-band-line"><span class="lv-chk" data-lv="sick" data-on="0" style="margin-right:0.8mm"></span>病假申請</td></tr></table>
+
+          <table class="lv lv-sick" style="top:182.7mm;left:21.4mm;width:172.7mm">
+            <colgroup><col style="width:127.6mm"><col></colgroup>
+            <tr>
+              <td><span class="lv-dtbox" style="left:2.6mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="sick_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span>
+                  <span style="left:42mm;width:8mm;text-align:center">至</span>
+                  <span class="lv-dtbox" style="left:52mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="sick_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span>
+                  <span style="left:92.1mm">全日</span></td>
+              <td style="text-align:center">共 <input class="lv-num" data-lv="tot_sick" data-word-empty="＿＿" style="width:9mm"> 日</td>
+            </tr>
+            <tr><td colspan="2"><span style="left:2.6mm">原因：</span><input class="lv-w" data-lv="sick_reason" style="left:17mm;width:140mm;position:absolute"></td></tr>
+          </table>
+
+          <table class="lv-bandtbl" style="top:195.9mm;left:24mm;width:166mm"><tr><td class="lv-band lv-band-line"><span class="lv-chk" data-lv="sp" data-on="0" style="margin-right:0.8mm"></span>特別假期申請</td></tr></table>
+
+          <table class="lv lv-special" style="top:202.3mm;left:21.4mm;width:172.7mm">
+            <colgroup><col></colgroup>
+            <tr><td><span style="left:2mm"><span class="lv-chk" data-lv="sp_c" data-on="0"></span>產假</span><span class="lv-dtbox" style="left:26.2mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="spc_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:64.5mm;width:8mm;text-align:center">至</span><span class="lv-dtbox" style="left:74.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="spc_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:110.5mm">90日（其中60日必須在分娩後）</span></td></tr><tr><td><span style="left:2mm"><span class="lv-chk" data-lv="sp_p" data-on="0"></span>侍產假</span><span class="lv-dtbox" style="left:26.2mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="spp_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:64.5mm;width:8mm;text-align:center">至</span><span class="lv-dtbox" style="left:74.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="spp_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:110.5mm">五個工作天</span></td></tr><tr><td><span style="left:2mm"><span class="lv-chk" data-lv="sp_m" data-on="0"></span>婚假</span><span class="lv-dtbox" style="left:26.2mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="spm_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:64.5mm;width:8mm;text-align:center">至</span><span class="lv-dtbox" style="left:74.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="spm_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:110.5mm">連續共六天</span></td></tr><tr><td><span style="left:2mm"><span class="lv-chk" data-lv="sp_s" data-on="0"></span>喪假</span><span class="lv-dtbox" style="left:26.2mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="sps_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:64.5mm;width:8mm;text-align:center">至</span><span class="lv-dtbox" style="left:74.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="sps_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:110.5mm">三天(直系)/一天(一般)</span></td></tr><tr><td><span style="left:2mm"><span class="lv-chk" data-lv="sp_h" data-on="0"></span>住院假</span><span class="lv-dtbox" style="left:26.2mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="sph_f" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:64.5mm;width:8mm;text-align:center">至</span><span class="lv-dtbox" style="left:74.5mm;width:33.9mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="sph_t" placeholder="＿＿年＿＿月＿＿日" data-word-empty="＿＿年＿＿月＿＿日"></span><span style="left:110.5mm"></span></td></tr>
+          </table>
+
+          <table class="lv-bandtbl" style="top:235.0mm;left:24mm;width:166mm"><tr><td class="lv-band lv-band-black">審批</td></tr></table>
+
+          <table class="lv lv-approve" style="top:241.5mm;left:21.4mm;width:172.7mm">
+            <colgroup><col style="width:43.2mm"><col style="width:43.2mm"><col style="width:43.2mm"><col></colgroup>
+            <tr style="height:26.6mm">
+              <td><span class="lv-ap-sign"></span><span class="lv-ap-cap">申請人簽名</span></td>
+              <td rowspan="3" class="lv-ap-idea">意見：</td>
+              <td><span class="lv-ap-sign" style="bottom:11.3mm"></span><span class="lv-ap-cap">直屬上司簽署及批示</span></td>
+              <td><span class="lv-ap-sign" style="bottom:11.3mm"></span><span class="lv-ap-cap">總監簽署</span></td>
+            </tr>
+            <tr style="height:5.7mm">
+              <td rowspan="2"><span class="lv-ap-date">日期：<span class="lv-dtbox-in" style="width:28mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="ap_date" placeholder="＿＿年＿月＿日" data-word-empty="＿＿年＿月＿日"></span></span></td>
+              <td class="lv-ap-ok"><span style="position:absolute;left:2mm;top:50%;transform:translateY(-50%);white-space:nowrap"><span class="lv-chk" data-lv="ap_ok" data-on="0" style="margin-right:0.8mm"></span>批准<span style="display:inline-block;width:6mm"></span><span class="lv-chk" data-lv="ap_no" data-on="0" style="margin-right:0.8mm"></span>不批准</span></td>
+              <td rowspan="2"><span class="lv-ap-date">日期：<span class="lv-dtbox-in" style="width:28mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="ap_dir_date" placeholder="＿＿年＿月＿日" data-word-empty="＿＿年＿月＿日"></span></span></td>
+            </tr>
+            <tr style="height:6.3mm">
+              <td><span style="position:absolute;left:2mm;top:50%;transform:translateY(-50%);font-size:11.5pt;white-space:nowrap">日期：<span class="lv-dtbox-in" style="width:28mm"><input class="df-text lv-date" readonly data-df="cmd" data-lv="ap_boss_date" placeholder="＿＿年＿月＿日" data-word-empty="＿＿年＿月＿日"></span></span></td>
+            </tr>
+          </table>
+
+          <div class="lv-abs lv-foot-note">注：根據本會之新假期指引規定，申請年假及補假必須至少提前7個工作日。同時，申請人需向直屬上司確認假期是否獲批才可正式作實放假。</div>
+          <div class="lv-abs lv-frule no-word"></div>
+          <div class="lv-abs lv-file-foot"><span>Y:\Forms 表格\假期</span><span>更新日期：2026.7.28</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="sec-monthly" class="doc-section">
     <div class="daily-controls no-print">
       <button class="btn btn-save" onclick="addMonthlyPage()">➕ 新增續頁（月報矩陣）</button>
@@ -3588,7 +3868,7 @@
     </div>
     <div class="settings-body">
       <label for="cloudUrlInput">Apps Script Web App 網址（結尾須為 /exec）</label>
-      <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbxLr7VVwt9EeLM_BfRvaBiypjzw9DpH_2PzywwxeHdRvxnBmqhodBUQEalhAkXrWCy5/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
+      <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
       <div class="settings-note">已內建本專案預設 Web App 網址；如需更換，可在 Apps Script「部署 → 管理部署」複製新網址。</div>
 
       <label for="geminiModelInput">Gemini AI 模型名稱（選填，預設 gemini-2.5-flash）</label>
@@ -5722,8 +6002,8 @@
   const APP_VERSION = '2.0.0';
   const APP_BUILD = '2026-12-12-N';   // 月報固定頁框：一頁一張紙（1/2/3 頁 → 1/2/3 張）
   // OTSun GAS Web App（2026-12 更新；舊網址仍列為 legacy，會自動遷移到這一個）
-  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxLr7VVwt9EeLM_BfRvaBiypjzw9DpH_2PzywwxeHdRvxnBmqhodBUQEalhAkXrWCy5/exec';
-  const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec', 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec'];
+  const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyG_ZQ7mgWyBFDieYRv8LJBSIqRATj2srH0YYi9vFuWLxJZKwonmmlZwy6z1PnNAGmXGQ/exec';
+  const LEGACY_CLOUD_URLS = ['https://script.google.com/macros/s/AKfycbxlmng-U4hT8J2pzYXZBJS7jhN_85YgEoCR_2PWjQy6YLn9pFL-x0f2VHnZ_w8SEApu/exec'];
 
   // ================= Gemini AI 評估結果解釋與臨床分析/推理 =================
   function collectCaseContextForAi() {
@@ -6479,6 +6759,7 @@
     var m = parseInt(p[1], 10), d = parseInt(p[2], 10);
     if (mode === 'short') return m + '月' + d + '日';
     if (mode === 'dmy') return dfPad2(d) + '/' + dfPad2(m) + '/' + p[0];
+    if (mode === 'cmd') return p[0] + ' 年 ' + dfPad2(m) + ' 月 ' + dfPad2(d) + ' 日';
     return p[0] + '年' + m + '月' + d + '日';
   }
   function setDateFieldValue(inp, iso) {
@@ -7829,6 +8110,80 @@
     fitAllPagesToScreen();
   });
 
+  // ================= 假期申請表（打勾、儲存、列印） =================
+  function toggleLeaveChk(el) {
+    if (!el) return;
+    var on = el.dataset.on === '1';
+    el.dataset.on = on ? '0' : '1';
+    if (typeof scheduleAutosave === 'function') scheduleAutosave();
+  }
+  function serializeLeaveForm() {
+    var vals = {}, chks = {};
+    document.querySelectorAll('#sec-leave [data-lv]').forEach(function (el) {
+      var k = el.getAttribute('data-lv');
+      if (!k) return;
+      if (el.classList.contains('lv-chk')) chks[k] = el.dataset.on === '1';
+      else if (el.classList.contains('lv-slot')) vals[k] = el.dataset.val || '';
+      else vals[k] = el.value;
+    });
+    return { vals: vals, chks: chks };
+  }
+  function restoreLeaveForm(data) {
+    if (!data) return;
+    var vals = data.vals || {};
+    document.querySelectorAll('#sec-leave [data-lv]').forEach(function (el) {
+      var k = el.getAttribute('data-lv');
+      if (!k) return;
+      if (el.classList.contains('lv-chk')) {
+        if (data.chks && data.chks[k] !== undefined) {
+          el.dataset.on = data.chks[k] ? '1' : '0';
+        }
+      } else if (el.classList.contains('lv-slot')) {
+        var sv = vals[k] || '';
+        el.dataset.val = sv;
+        Array.prototype.forEach.call(el.querySelectorAll('.o'), function (x) {
+          x.classList.toggle('on', x.getAttribute('data-v') === sv);
+        });
+      } else if (vals[k] !== undefined) {
+        if (el.classList && el.classList.contains('df-text')) el.dataset.iso = '';
+        el.value = vals[k];
+      }
+    });
+  }
+  function printLeavePage() { window.print(); }
+  (function initLeaveForm() {
+    document.querySelectorAll('#sec-leave .lv-chk').forEach(function (el) {
+      if (el.dataset.lvBound) return;
+      el.dataset.lvBound = '1';
+      el.addEventListener('click', function () { toggleLeaveChk(el); });
+    });
+    // 日期欄統一由 initDatePickers() 的全域 click 處理（再自行綁 click 會即刻開又即刻關）
+
+    // 上午／下午／晚上／全日：撳一下圈住，再撳一下取消
+    document.querySelectorAll('#sec-leave .lv-slot').forEach(function (w) {
+      if (w.dataset.lvSlotBound) return;
+      w.dataset.lvSlotBound = '1';
+      w.addEventListener('click', function (e) {
+        var o = e.target.closest ? e.target.closest('.o') : null;
+        if (!o || !w.contains(o)) return;
+        var v = o.getAttribute('data-v') || '';
+        var nv = (w.dataset.val === v) ? '' : v;
+        w.dataset.val = nv;
+        w.querySelectorAll('.o').forEach(function (x) {
+          x.classList.toggle('on', x.getAttribute('data-v') === nv);
+        });
+        if (typeof scheduleAutosave === 'function') scheduleAutosave();
+      });
+    });
+
+    var logo = document.querySelector('#sec-leave .lv-logo img');
+    var src = document.querySelector('.mp-logo img');
+    if (logo && src && src.src) logo.src = src.src;
+    document.querySelectorAll('#sec-leave input, #sec-leave select').forEach(function (el) {
+      el.addEventListener('change', function () { if (typeof scheduleAutosave === 'function') scheduleAutosave(); });
+    });
+  })();
+
   // ================= 病歷儲存與載入 (支援跨學年同姓名個案獨立儲存 + 精準結構序列化) =================
   function serializeWorkspaceState() {
     const dailyCount = document.querySelectorAll('#daily-pages-container .a4-responsive-wrapper').length;
@@ -7913,6 +8268,7 @@
       dailySchool: (function () { var el = document.querySelector('#daily-pages-container select.sch-school-select'); return el ? el.value : ''; })(),
       dailyGoals: Array.from(document.querySelectorAll('#daily-pages-container th.sch-goal-th')).map(th => th.dataset.goal || ''),
       monthlyCount: document.querySelectorAll('#monthly-pages-container .a4-responsive-wrapper').length,
+      leave: serializeLeaveForm(),
       sections
     };
   }
@@ -7965,6 +8321,8 @@
       }
       renumberMonthlyPages();
     }
+
+    if (data.leave) restoreLeaveForm(data.leave);
 
     if (data.sections) {
       ['initial', 'followup', 'closing', 'daily', 'monthly'].forEach(secKey => {
@@ -9165,7 +9523,7 @@
 
   var CONTENT_W = 9866;          // A4 21cm - 左右各 18mm 邊距 ≈ 174mm（twips）
   var SKIP = '.no-print,.multi-select-menu,.modal-mask,.tool-btn-group,.tool-status-pill,' +
-             '.mini-action-btn,.picker-pill-btn,.chk-box,.sch-grade-select,.sch-grade-letter,button,script,style';
+             '.mini-action-btn,.picker-pill-btn,.chk-box,.sch-grade-select,.sch-grade-letter,button,script,style,.no-word';
   var BLOCK_TAGS = { DIV:1, P:1, UL:1, OL:1, LI:1, H1:1, H2:1, H3:1, H4:1, H5:1, H6:1,
                      SECTION:1, ARTICLE:1, HEADER:1, FOOTER:1, BLOCKQUOTE:1, CENTER:1, FIGURE:1 };
   var BASE = { b: false, i: false, u: false, sz: 20, color: null };
@@ -9250,6 +9608,7 @@
       if (type === 'hidden' || type === 'button') return;
       var v = (el.value || '').trim();
       if (!v && el.placeholder && el.classList && el.classList.contains('mp-date-in')) v = el.placeholder;
+      if (!v && el.dataset && el.dataset.wordEmpty) v = el.dataset.wordEmpty;
       if (v) {
         /* 日報「日期／時間」分行，避免匯出 Word 時黏成一行 */
         if (el.classList && el.classList.contains('sch-time') && runs.length && !runs[runs.length - 1].br) runs.push({ br: true });
@@ -9279,12 +9638,19 @@
       if (gv.trim()) runs.push({ t: gv, st: st });
       return;
     }
+    if (el.classList && el.classList.contains('lv-chk')) {
+      runs.push({ t: el.dataset.on === '1' ? '☑' : '☐', st: st });
+      return;
+    }
     if (el.classList && el.classList.contains('chk-item')) {
       runs.push({ t: el.classList.contains('checked') ? '☑ ' : '☐ ', st: st });
     }
 
     var childPre = String(cs(el).whiteSpace || '').indexOf('pre') >= 0;
     var st2 = styleOf(el, st);
+    if (el.classList && el.classList.contains('lv-band-dark') && st2) {
+      st2 = { b: st2.b, i: st2.i, u: st2.u, sz: st2.sz, color: '000000' };
+    }
     var kids = el.childNodes;
     for (var i = 0; i < kids.length; i++) collectRuns(kids[i], st2, childPre, runs);
   }
@@ -9309,20 +9675,32 @@
 
   /* ---------------- XML：段落 / 執行 ---------------- */
   function runXml(t, st) {
+    var famA = (st && st.fam) ? st.fam : FONT.ascii;
+    var famE = (st && st.fam) ? st.fam : FONT.eastAsia;
     var rPr = '<w:rPr>';
-    rPr += '<w:rFonts w:ascii="' + FONT.ascii + '" w:hAnsi="' + FONT.ascii + '" ' +
-           'w:eastAsia="' + FONT.eastAsia + '" w:cs="' + FONT.ascii + '"/>';
+    rPr += '<w:rFonts w:ascii="' + famA + '" w:hAnsi="' + famA + '" ' +
+           'w:eastAsia="' + famE + '" w:cs="' + famA + '"/>';
     if (st.b) rPr += '<w:b/><w:bCs/>';
     if (st.i) rPr += '<w:i/><w:iCs/>';
     if (st.u) rPr += '<w:u w:val="single"/>';
     if (st.color && st.color !== '000000') rPr += '<w:color w:val="' + st.color + '"/>';
     rPr += '<w:sz w:val="' + st.sz + '"/><w:szCs w:val="' + st.sz + '"/>';
     rPr += '</w:rPr>';
+    // ☐／☑ 在標楷體無字形（Word／LibreOffice 會變空白），要改用符號字體單獨輸出
+    var symRPr = '<w:rPr><w:rFonts w:ascii="DejaVu Sans" w:hAnsi="DejaVu Sans" ' +
+      'w:eastAsia="DejaVu Sans" w:cs="DejaVu Sans"/>' +
+      (st.b ? '<w:b/><w:bCs/>' : '') +
+      '<w:sz w:val="' + st.sz + '"/><w:szCs w:val="' + st.sz + '"/></w:rPr>';
     var parts = String(t).split(/\r?\n/);
     var xml = '';
     for (var pi = 0; pi < parts.length; pi++) {
       if (pi) xml += '<w:r>' + rPr + '<w:br/></w:r>';
-      xml += '<w:r>' + rPr + '<w:t xml:space="preserve">' + esc(parts[pi]) + '</w:t></w:r>';
+      var segs = parts[pi].split(/([\u2610\u2611])/);
+      for (var si = 0; si < segs.length; si++) {
+        if (!segs[si]) continue;
+        var isBox = /^[\u2610\u2611]$/.test(segs[si]);
+        xml += '<w:r>' + (isBox ? symRPr : rPr) + '<w:t xml:space="preserve">' + esc(segs[si]) + '</w:t></w:r>';
+      }
     }
     return xml;
   }
@@ -9713,7 +10091,13 @@
           var m = kids[j];
           if (m.nodeType === 8) { j++; continue; }
           if (m.nodeType === 3 && !String(m.nodeValue).trim()) { j++; continue; }
-          if (m.nodeType === 1 && m.tagName === 'TABLE' && !hidden(m)) { group.push(m); j++; continue; }
+          if (m.nodeType === 1 && m.tagName === 'TABLE' && !hidden(m)) {
+            if (m.classList && m.classList.contains('lv-bandtbl')) {
+              if (!group.length) { group.push(m); j++; }
+              break;
+            }
+            group.push(m); j++; continue;
+          }
           break;
         }
         if (group.length) { out.push(mergedTable(group, ctx)); i = j; continue; }
@@ -9724,6 +10108,12 @@
         if (skipped(n) || hidden(n) || (n.classList && n.classList.contains('is-placeholder'))) { i++; continue; }
         /* 頁尾由 footer1.xml 輸出，正文不再重複 */
         if (n.classList && n.classList.contains('doc-footer')) { i++; continue; }
+        if (n.classList && n.classList.contains('lv-school-lines')) {
+          flush();
+          var sbl = containerBlocks(n, ctx, styleOf(n, base));
+          if (sbl.length) out.push.apply(out, sbl);
+          i++; continue;
+        }
         if (n.classList && n.classList.contains('mp-logo')) {
           flush();
           var lg = containerBlocks(n, ctx, styleOf(n, base));
@@ -9890,13 +10280,15 @@
     var isMonthly = sec.id === 'sec-monthly';
     var isDaily = sec.id === 'sec-daily';
 
-    // 全部報告統一用標楷體（同 Word 範本）
+    // 全部報告統一用標楷體（同 Word 範本）；假期申請表原件用新細明體
     FONT = { ascii: '標楷體', eastAsia: '標楷體' };
 
     var ctx = { width: CONTENT_W, images: [], imageMap: {} };
     if (isMonthly) ctx.borderSz = 12;      // 範本用 1.5pt 粗框
     if (isDaily) ctx.centerTable = true;   // 日報表格 163.9mm 置中
-    if (!isMonthly && !isDaily) ctx.schoolStyle = true;  // 初評／跟進／結案：公立學校樣版（無框線）
+    var isLeave = sec.id === 'sec-leave';
+    if (isLeave) ctx.borderSz = 8;         // 假期申請表：細框線
+    if (!isMonthly && !isDaily && !isLeave) ctx.schoolStyle = true;  // 初評／跟進／結案：公立學校樣版（無框線）
     var pages = Array.prototype.slice.call(sec.querySelectorAll('.a4-page'));
     if (isDaily) {
       var withRows = pages.filter(function (p) { return p.querySelectorAll('tbody tr.sch-row').length > 0; });
@@ -9912,6 +10304,15 @@
       bodyParts.push(xml);
     });
     var body = bodyParts.join('');
+    // 假期表：清掉空白段落（每個約 4.6mm，累積會把審批表推到第 2 頁）
+    if (isLeave) {
+      // 只清「非表格內」的空段落（表格內空段落是 vMerge 續行的必要結構，刪咗會令整行消失）
+      body = body.replace(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p\b[^>]*><w:pPr>(?:(?!<\/w:p>)[\s\S])*?<\/w:pPr><\/w:p>/g, function (m) {
+        return m.indexOf('<w:tbl>') === 0 ? m : '';
+      });
+      body = body.replace(/<w:top w:w="28" w:type="dxa"\/>/g, '<w:top w:w="0" w:type="dxa"/>')
+                 .replace(/<w:bottom w:w="28" w:type="dxa"\/>/g, '<w:bottom w:w="0" w:type="dxa"/>');
+    }
 
     // 頁尾文字（沿用報告底部左右兩段）
     var footerEls = pages[0].querySelectorAll('.doc-footer span');
@@ -9924,6 +10325,12 @@
       sectPr = '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/>' +
         '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' +
         '<w:pgMar w:top="629" w:right="567" w:bottom="783" w:left="567" w:header="284" w:footer="378" w:gutter="0"/>' +
+        '<w:cols w:space="425"/><w:docGrid w:linePitch="312"/></w:sectPr>';
+    } else if (isLeave) {
+      // 假期申請表：左右 15mm，同畫面版面
+      sectPr = '<w:sectPr>' +
+        '<w:pgSz w:w="11906" w:h="16838"/>' +
+        '<w:pgMar w:top="142" w:right="510" w:bottom="85" w:left="624" w:header="113" w:footer="113" w:gutter="0"/>' +
         '<w:cols w:space="425"/><w:docGrid w:linePitch="312"/></w:sectPr>';
     } else if (isDaily) {
       // 同 日報.docx：邊界 15/18/11/18mm，無頁尾
@@ -9949,7 +10356,7 @@
     var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
       '<w:docDefaults><w:rPrDefault><w:rPr>' +
-      '<w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>' +
+      '<w:rFonts w:ascii="' + FONT.ascii + '" w:hAnsi="' + FONT.ascii + '" w:eastAsia="' + FONT.eastAsia + '" w:cs="' + FONT.ascii + '"/>' +
       '<w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:rPrDefault>' +
       '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
       '</w:docDefaults>' +
