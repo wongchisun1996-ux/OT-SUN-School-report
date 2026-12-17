@@ -3514,7 +3514,6 @@
         </div>
       </div>
     <div class="sch-hidden-fields" style="display:none;"><input type="text" class="inline-input sync-id"><input type="text" class="inline-input sync-class"></div>
-    </div>
   </div>
 
   <!-- =====================================================================
@@ -5528,9 +5527,17 @@
   let autosaveTimer = null;
   let cloudDirty = false;
   let cloudEverSynced = false;
-  function currentCaseKey() {
+  function getActiveOrAnyCaseNameInput() {
     const sec = document.querySelector('.doc-section.active');
-    const name = (sec && sec.querySelector('.sync-name') ? sec.querySelector('.sync-name').value : '').trim();
+    const activeInp = sec ? sec.querySelector('.sync-name') : null;
+    if (activeInp) return activeInp;
+    const all = Array.from(document.querySelectorAll('.sync-name'));
+    return all.find(el => (el.value || '').trim()) || all[0] || null;
+  }
+
+  function currentCaseKey() {
+    const nameInp = getActiveOrAnyCaseNameInput();
+    const name = (nameInp ? nameInp.value : '').trim();
     if (!name) return '';
     const ay = (document.getElementById('academicYearControl') ? document.getElementById('academicYearControl').value : '').trim();
     return `mso_case_${ay}__${name}`;
@@ -6433,8 +6440,8 @@
       if (confirm('尚未設定雲端後端。要現在設定嗎？')) openBackendSettings();
       return;
     }
-    const sec = document.querySelector('.doc-section.active');
-    const name = (sec && sec.querySelector('.sync-name') ? sec.querySelector('.sync-name').value : '').trim();
+    const nameInp = getActiveOrAnyCaseNameInput();
+    const name = (nameInp ? nameInp.value : '').trim();
     if (!name) {
       alert('請先在報告中填寫「個案姓名」，再上傳雲端。');
       return;
@@ -6518,12 +6525,19 @@
     const nm = decodePercentText(String(name || '').trim());
     const ayv = String(ay || '').trim();
     if (nm) {
-      if (ayv) push('mso_case_' + ayv + '__' + nm);
+      if (ayv) {
+        push('mso_case_' + ayv + '__' + nm);
+        push('mso_case_' + ayv.replace(/-/g, '／') + '__' + nm);
+        push('mso_case_' + ayv.replace(/／/g, '-') + '__' + nm);
+      }
       const nowAy = (document.getElementById('academicYearControl') && document.getElementById('academicYearControl').value || '').trim();
       const base = parseInt((nowAy || ayv || '').slice(0, 4), 10);
       if (!isNaN(base)) {
         for (let d = 0; d <= 2; d++) {
-          [base - d, base + d].forEach(y => push('mso_case_' + y + '-' + (y + 1) + '__' + nm));
+          [base - d, base + d].forEach(y => {
+            push('mso_case_' + y + '／' + (y + 1) + '__' + nm);
+            push('mso_case_' + y + '-' + (y + 1) + '__' + nm);
+          });
         }
       }
       push(nm);
@@ -7984,15 +7998,6 @@
     fitAllPagesToScreen();
   }
 
-  function removeLastDailyPage() {
-    const container = document.getElementById('daily-pages-container');
-    const wrappers = container.querySelectorAll('.a4-responsive-wrapper');
-    if (wrappers.length <= 1) {
-      alert('日報至少需保留 1 頁。');
-      return;
-    }
-    container.removeChild(wrappers[wrappers.length - 1]);
-  }
 
   // ================= 手機 / 平板 / 電腦自適應螢幕縮放 =================
   function fitAllPagesToScreen() {
@@ -9025,8 +9030,7 @@
   }
 
   function saveCurrentCase() {
-    const activeSec = document.querySelector('.doc-section.active');
-    const nameInput = activeSec ? activeSec.querySelector('.sync-name') : document.querySelector('.sync-name');
+    const nameInput = getActiveOrAnyCaseNameInput();
     const caseName = nameInput ? nameInput.value.trim() : '';
 
     if (!caseName) {
@@ -9939,11 +9943,7 @@
     };
     const wantedHeaders = targetHeaderMap[subTabId] || [];
 
-    allTables.forEach((tbl, idx) => {
-      if (idx === 0) {
-        tbl.style.display = "";
-        return;
-      }
+    allTables.forEach((tbl) => {
       const outSec = (tbl.dataset.sec || "").trim();
       tbl.style.display = wantedHeaders.includes(outSec) ? "" : "none";
     });
@@ -11150,3 +11150,4 @@
 </script>
 </body>
 </html>
+<!-- (註：內容由 AI 生成) -->
