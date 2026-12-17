@@ -7449,14 +7449,22 @@
     if (!th) return;
     var view = th.querySelector('.sch-goal-view');
     if (full) {
+      var shortTxt = soapGoalShort(full);
       th.dataset.goal = full;
-      if (view) view.textContent = soapGoalShort(full);
+      if (view) {
+        view.dataset.fullText = shortTxt;
+        view.textContent = shortTxt;
+      }
       th.title = full;
       th.classList.add('has-goal');
       fitDailyGoalTexts(th);
     } else {
       delete th.dataset.goal;
-      if (view) view.textContent = '';
+      if (view) {
+        delete view.dataset.fullText;
+        view.textContent = '';
+        view.style.fontSize = '';
+      }
       th.title = '撳一下挑選 OTSun 目標庫內容';
       th.classList.remove('has-goal');
     }
