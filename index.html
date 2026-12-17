@@ -3905,7 +3905,7 @@
       <input type="url" id="cloudUrlInput" value="https://script.google.com/macros/s/AKfycbxLr7VVwt9EeLM_BfRvaBiypjzw9DpH_2PzywwxeHdRvxnBmqhodBUQEalhAkXrWCy5/exec" placeholder="https://script.google.com/macros/s/AKfycb.../exec" autocomplete="off">
       <div class="settings-note">已內建本專案預設 Web App 網址；如需更換，可在 Apps Script「部署 → 管理部署」複製新網址。</div>
 
-      <label for="geminiModelInput">Gemini AI 模型名稱（選填，預設 gemini-2.5-flash）</label>
+      <label for="geminiModelInput">Gemini AI 模型名稱（選填，預設 gemini-3.5-flash-lite）</label>
       <input type="text" id="geminiModelInput" value="gemini-3.5-flash-lite" placeholder="例如：gemini-2.5-flash 或 gemini-2.5-pro" autocomplete="off">
       <div class="settings-note">點擊評估工具旁的「✨ AI 臨床推理」時，前端會把個案基本資料、臨床觀察與該工具分數傳送至後端 Apps Script，呼叫 Gemini API 產出結果解釋與臨床推理（需於 Apps Script 指令碼屬性設定 <b>GEMINI_API_KEY</b>）。</div>
 
@@ -6169,7 +6169,7 @@
     setToolStatus(wrap, 'loading', 'Gemini 推理中…');
 
     try {
-      const modelName = (localStorage.getItem('mso_gemini_model') || 'gemini-2.5-flash').trim();
+      const modelName = (localStorage.getItem('mso_gemini_model') || 'gemini-3.5-flash-lite').trim();
       const payload = {
         model: modelName,
         caseContext: collectCaseContextForAi(),
@@ -6250,7 +6250,7 @@
     return {
       url: savedUrl || DEFAULT_CLOUD_URL,
       token: savedToken || DEFAULT_CLOUD_TOKEN,
-      model: savedModel || 'gemini-2.5-flash'
+      model: savedModel || 'gemini-3.5-flash-lite'
     };
   }
 
@@ -6258,7 +6258,7 @@
     localStorage.setItem('mso_cloud_url', (url || '').trim() || DEFAULT_CLOUD_URL);
     localStorage.setItem('mso_cloud_token', (token || '').trim() || DEFAULT_CLOUD_TOKEN);
     if (model !== undefined) {
-      localStorage.setItem('mso_gemini_model', (model || '').trim() || 'gemini-2.5-flash');
+      localStorage.setItem('mso_gemini_model', (model || '').trim() || 'gemini-3.5-flash-lite');
     }
   }
 
@@ -6269,7 +6269,7 @@
     document.getElementById('cloudUrlInput').value = DEFAULT_CLOUD_URL;
     document.getElementById('cloudTokenInput').value = DEFAULT_CLOUD_TOKEN;
     const mEl = document.getElementById('geminiModelInput');
-    if (mEl) mEl.value = 'gemini-2.5-flash';
+    if (mEl) mEl.value = 'gemini-3.5-flash-lite';
     document.getElementById('cloudTestResult').textContent = '✅ 已恢復為本專案預設 Web App 網址、Token 與 Gemini 模型。';
     updateCloudBadge('ready', '雲端已設定');
   }
@@ -6344,7 +6344,7 @@
     document.getElementById('cloudUrlInput').value = cfg.url;
     document.getElementById('cloudTokenInput').value = cfg.token;
     const mEl = document.getElementById('geminiModelInput');
-    if (mEl) mEl.value = cfg.model || 'gemini-2.5-flash';
+    if (mEl) mEl.value = cfg.model || 'gemini-3.5-flash-lite';
     document.getElementById('cloudTestResult').textContent = '';
     document.getElementById('backendModalMask').classList.add('open');
     document.body.classList.add('modal-open');
@@ -6362,7 +6362,7 @@
   function saveBackendSettings() {
     const url = document.getElementById('cloudUrlInput').value.trim();
     const token = document.getElementById('cloudTokenInput').value.trim();
-    const model = (document.getElementById('geminiModelInput')?.value || 'gemini-2.5-flash').trim();
+    const model = (document.getElementById('geminiModelInput')?.value || 'gemini-3.5-flash-lite').trim();
     if (url && !/^https:\/\/script\.google\.com\/macros\/s\//.test(url)) {
       if (!confirm('網址不是以 https://script.google.com/macros/s/ 開頭，仍要儲存嗎？')) return;
     }
