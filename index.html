@@ -2262,17 +2262,22 @@
   #sec-daily .sch-daily-tbl th.sch-goal-th { cursor: pointer; }
   /* 每條窄欄右上角嘅獨立清除掣（只喺螢幕見到，唔會印出嚟） */
   #sec-daily .sch-goal-clr {
-    position: absolute; top: 0; right: 0; width: 3.4mm; height: 3.4mm;
+    position: absolute; top: 0.9mm; right: 0.5mm; width: 3.5mm; height: 3.5mm;
     display: none; align-items: center; justify-content: center;
     border: 0; padding: 0; margin: 0; border-radius: 50%;
-    background: #fecaca; color: #b91c1c; font-size: 5.5pt; line-height: 1;
-    cursor: pointer; z-index: 3; font-weight: 700;
+    background: #fecaca; color: #b91c1c; font-size: 5.6pt; line-height: 1;
+    cursor: pointer; z-index: 8; font-weight: 700;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  /* 手指實際可撳範圍比圓圈大，唔怕撳唔中 */
+  #sec-daily .sch-goal-clr::before {
+    content: ''; position: absolute; inset: -2.2mm; border-radius: 50%;
   }
   @media screen {
     /* 觸控裝置冇 hover，所以螢幕上一律顯示（半透明），印出嚟唔會出現 */
-    #sec-daily .sch-goal-clr { display: flex; opacity: 0.45; }
+    #sec-daily .sch-goal-clr { display: flex; opacity: 0.5; }
     #sec-daily .sch-daily-tbl th.sch-goal-th:hover .sch-goal-clr { opacity: 1; }
-    #sec-daily .sch-daily-tbl th.sch-goal-th .sch-goal-view { top: 3.7mm; }
+    #sec-daily .sch-daily-tbl th.sch-goal-th .sch-goal-view { top: 4.9mm; }
   }
   @media print { #sec-daily .sch-goal-clr { display: none !important; } }
   @media screen {
@@ -7460,7 +7465,8 @@
   function injectGoalClearButtons(root) {
     var scope = root || document;
     Array.prototype.forEach.call(scope.querySelectorAll('#sec-daily th.sch-goal-th'), function (th) {
-      if (th.querySelector('.sch-goal-clr')) return;
+      var exist = th.querySelector('.sch-goal-clr');
+      if (exist) { bindGoalClearButton(exist); return; }
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'sch-goal-clr no-print';
@@ -7468,7 +7474,51 @@
       b.title = '清除這一欄（目標＋該欄所有表現%）';
       b.textContent = '✕';
       th.appendChild(b);
+      bindGoalClearButton(b);
     });
+  }
+  /* 直接綁事件（唔靠 document 轉發），iPad／Safari／嵌入 iframe 都撳得到 */
+  function bindGoalClearButton(btn) {
+    if (!btn || btn.dataset.clrBound === '1') return;
+    btn.dataset.clrBound = '1';
+    var fire = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      var now = Date.now();
+      if (btn.dataset.lastFire && now - parseInt(btn.dataset.lastFire, 10) < 500) return;
+      btn.dataset.lastFire = String(now);
+      clearDailyGoalColumn(btn);
+    };
+    if (window.PointerEvent) btn.addEventListener('pointerdown', fire);
+    btn.addEventListener('touchstart', fire, { passive: false });
+    btn.addEventListener('click', fire);
+  }
+  /* 日報頁底部小提示（可復原），避免依賴 window.confirm（部分內嵌環境會封鎖 confirm） */
+  function dailyGoalToast(msg, undo) {
+    var old = document.getElementById('dailyGoalToast');
+    if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'dailyGoalToast';
+    wrap.className = 'no-print';
+    wrap.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;'
+      + 'display:flex;align-items:center;gap:10px;background:#111827;color:#fff;font-family:"BiauKai","標楷體",serif;'
+      + 'font-size:15px;padding:10px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw;';
+    var span = document.createElement('span');
+    span.textContent = msg;
+    wrap.appendChild(span);
+    if (typeof undo === 'function') {
+      var bt = document.createElement('button');
+      bt.type = 'button';
+      bt.textContent = '復原';
+      bt.style.cssText = 'border:0;border-radius:6px;background:#fff;color:#111827;font-size:14px;'
+        + 'font-family:inherit;padding:4px 10px;cursor:pointer;';
+      bt.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        undo(); wrap.remove();
+      });
+      wrap.appendChild(bt);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(function () { if (wrap.parentNode) wrap.remove(); }, 6000);
   }
   function clearDailyGoalColumn(btn) {
     var th = btn && btn.closest ? btn.closest('th.sch-goal-th') : null;
@@ -7480,19 +7530,32 @@
     var table = th.closest('table');
     var rows = table ? Array.prototype.slice.call(table.querySelectorAll('tbody tr.sch-row')) : [];
     var pctCells = rows.map(function (r) { return r.children[idx + 1]; }).filter(Boolean);
-    var hasPct = pctCells.some(function (td) {
+    var oldGoal = (th.dataset.goal || '').trim();
+    var oldPcts = pctCells.map(function (td) {
       var sl = td.querySelector('select.sch-pct');
-      return sl && sl.value;
+      return sl ? sl.value : '';
     });
-    var hasGoal = !!(th.dataset.goal || '').trim();
-    if (!hasGoal && !hasPct) return;
-    if (!confirm('清除第 ' + (idx + 1) + ' 欄？\n\n將清除這欄的目標名稱及該欄 ' + rows.length + ' 個表現%。')) return;
+    var hasPct = oldPcts.some(function (v) { return !!v; });
+    if (!oldGoal && !hasPct) {
+      dailyGoalToast('第 ' + (idx + 1) + ' 欄本來就係空白');
+      return;
+    }
+    /* 即時清除，唔再彈 confirm（確認框喺部分瀏覽器／內嵌環境會被封鎖） */
     applyDailyGoal(th, '');
     pctCells.forEach(function (td) {
       td.querySelectorAll('select.sch-pct').forEach(function (sl) { sl.value = ''; });
-      Array.prototype.forEach.call(td.querySelectorAll('.editable-area'), function (a) { if (!a.textContent.trim()) a.innerHTML = ''; });
     });
+    if (typeof fitDailyGoalTexts === 'function') fitDailyGoalTexts(th);
     if (typeof scheduleAutosave === 'function') scheduleAutosave();
+    dailyGoalToast('已清除第 ' + (idx + 1) + ' 欄', function () {
+      if (oldGoal) applyDailyGoal(th, oldGoal);
+      pctCells.forEach(function (td, i) {
+        var sl = td.querySelector('select.sch-pct');
+        if (sl && oldPcts[i]) sl.value = oldPcts[i];
+      });
+      if (typeof fitDailyGoalTexts === 'function') fitDailyGoalTexts(th);
+      if (typeof scheduleAutosave === 'function') scheduleAutosave();
+    });
   }
   /* 日報頁會動態新增，用 MutationObserver 保證每頁 12 欄都有清除掣 */
   (function watchDailyGoalColumns() {
@@ -7511,7 +7574,8 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     var clr = t && t.closest ? t.closest('#sec-daily .sch-goal-clr') : null;
-    if (clr) { e.preventDefault(); e.stopPropagation(); clearDailyGoalColumn(clr); return; }
+    /* ✕ 由按鈕自己嘅 pointerdown／click 處理，這裡只負責阻止事件傳到表頭 */
+    if (clr) { e.preventDefault(); e.stopPropagation(); return; }
     var th = t && t.closest ? t.closest('#sec-daily th.sch-goal-th') : null;
     if (!th) return;
     // 清除鍵：按住 Shift 再點可以清空該欄
