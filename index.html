@@ -221,7 +221,7 @@
     .case-bar-group { width: 100%; }
     .case-bar select, .case-bar input { font-size: 16px; }
     #academicYearControl { width: 128px; }
-    #caseSelector { flex: 1; min-width: 160px; }
+    #caseSelector { flex: 1; min-width: 250px; }
   }
 
   /* ================= A4 紙張與跨裝置縮放外層容器 ================= */
@@ -2260,6 +2260,21 @@
     white-space: nowrap; overflow: hidden; word-break: keep-all; text-align: center;
   }
   #sec-daily .sch-daily-tbl th.sch-goal-th { cursor: pointer; }
+  /* 每條窄欄右上角嘅獨立清除掣（只喺螢幕見到，唔會印出嚟） */
+  #sec-daily .sch-goal-clr {
+    position: absolute; top: 0; right: 0; width: 3.4mm; height: 3.4mm;
+    display: none; align-items: center; justify-content: center;
+    border: 0; padding: 0; margin: 0; border-radius: 50%;
+    background: #fecaca; color: #b91c1c; font-size: 5.5pt; line-height: 1;
+    cursor: pointer; z-index: 3; font-weight: 700;
+  }
+  @media screen {
+    /* 觸控裝置冇 hover，所以螢幕上一律顯示（半透明），印出嚟唔會出現 */
+    #sec-daily .sch-goal-clr { display: flex; opacity: 0.45; }
+    #sec-daily .sch-daily-tbl th.sch-goal-th:hover .sch-goal-clr { opacity: 1; }
+    #sec-daily .sch-daily-tbl th.sch-goal-th .sch-goal-view { top: 3.7mm; }
+  }
+  @media print { #sec-daily .sch-goal-clr { display: none !important; } }
   @media screen {
     /* 螢幕上底部留出 ▾ 的位置，避免壓住最後幾個字 */
     #sec-daily .sch-daily-tbl th.sch-goal-th .sch-goal-view { bottom: 2.2mm; }
@@ -2932,6 +2947,9 @@
 
   <div class="case-bar-group">
     <strong>已存個案：</strong>
+    <select id="caseYearFilter" onchange="applyCaseYearFilter(this.value)" title="按學年篩選已存個案" style="max-width:132px;">
+      <option value="">全部學年</option>
+    </select>
     <select id="caseSelector" onchange="loadSelectedCase()">
       <option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>
     </select>
@@ -3947,7 +3965,10 @@
         <span class="modal-sub">從 Google Sheets 載入已上傳病歷</span>
         <span id="appBuildTag" class="modal-sub" style="color:#94a3b8;"></span>
       </div>
-      <div style="display:flex;gap:6px;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select id="cloudYearFilter" onchange="renderCloudCases()" title="按學年篩選雲端個案" style="font-size:12.5px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
+          <option value="">全部學年</option>
+        </select>
         <button type="button" class="tm-btn" onclick="cloudDiagnose()" title="顯示後端實際回傳的欄位，用來核對個案編號">🩺 診斷</button>
         <button type="button" class="tm-btn" onclick="refreshCloudCases()">🔄 重新整理</button>
         <button type="button" class="tm-btn ghost" onclick="closeCloudCases()">✕ 關閉</button>
@@ -6534,17 +6555,25 @@
       + escapeHtml(rows.join('\n')) + '</div>';
   }
 
-  async function refreshCloudCases() {
+  let CLOUD_CASES = [];
+  function cloudCaseYear(c) {
+    return String(pickField(c, ['academicYear', 'academic_year', '學年', 'year']) || '').trim();
+  }
+  function renderCloudCases() {
     const listEl = document.getElementById('cloudCasesList');
-    listEl.innerHTML = '<div class="cloud-empty">⏳ 讀取雲端個案清單…</div>';
-    try {
-      const r = await cloudCall('list', {}, 25000);
-      const cases = r.cases || [];
-      if (!cases.length) {
-        listEl.innerHTML = '<div class="cloud-empty">雲端尚未有紀錄。請先在主頁填寫個案資料，再按「☁️ 上傳雲端」。</div>';
-        return;
-      }
-      listEl.innerHTML = `
+    if (!listEl) return;
+    const sel = document.getElementById('cloudYearFilter');
+    const want = sel ? sel.value : '';
+    const cases = want ? CLOUD_CASES.filter(c => cloudCaseYear(c) === want) : CLOUD_CASES.slice();
+    if (!CLOUD_CASES.length) {
+      listEl.innerHTML = '<div class="cloud-empty">雲端尚未有紀錄。請先在主頁填寫個案資料，再按「☁️ 上傳雲端」。</div>';
+      return;
+    }
+    if (!cases.length) {
+      listEl.innerHTML = '<div class="cloud-empty">呢個學年（' + escapeHtml(want) + '）冇雲端紀錄，試下揀「全部學年」。</div>';
+      return;
+    }
+    listEl.innerHTML = `
         <table class="cloud-table">
           <thead><tr><th>個案</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
           <tbody>
@@ -6552,7 +6581,7 @@
               // 後端 list 可能沒回 caseName（或表中該欄為空），退回其他常見欄位，再退回個案編號中的姓名
               const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
               const cnName = decodePercentText(pickField(c, nameKeys));
-              const ayVal = pickField(c, ['academicYear', 'academic_year', '學年', 'year']);
+              const ayVal = cloudCaseYear(c);
               const roleVal = pickField(c, ['therapistRole', 'therapist_role', '治療師', 'role']);
               const updVal = pickField(c, ['updatedAt', 'updated_at', 'clientUpdatedAt', 'updated', '更新時間', 'lastUpdate']);
               let idStr = pickField(c, ['caseId', 'caseID', 'caseid', 'case_id', 'caseKey', 'key', 'id', '個案編號', '個案識別碼', '病歷編號']);
@@ -6579,8 +6608,24 @@
             }).join('')}
           </tbody>
         </table>`;
+  }
+  async function refreshCloudCases() {
+    const listEl = document.getElementById('cloudCasesList');
+    if (listEl) listEl.innerHTML = '<div class="cloud-empty">⏳ 讀取雲端個案清單…</div>';
+    try {
+      const r = await cloudCall('list', {}, 25000);
+      CLOUD_CASES = r.cases || [];
+      const sel = document.getElementById('cloudYearFilter');
+      if (sel) {
+        const years = Array.from(new Set(CLOUD_CASES.map(cloudCaseYear))).filter(Boolean).sort();
+        const cur = sel.value || '';
+        sel.innerHTML = '<option value="">全部學年</option>'
+          + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 學年</option>`).join('');
+        sel.value = years.indexOf(cur) !== -1 ? cur : '';
+      }
+      renderCloudCases();
     } catch (e) {
-      listEl.innerHTML = '<div class="cloud-empty" style="color:#b91c1c;">讀取失敗：' + escapeHtml(e.message) + '</div>';
+      if (listEl) listEl.innerHTML = '<div class="cloud-empty" style="color:#b91c1c;">讀取失敗：' + escapeHtml(e.message) + '</div>';
     }
   }
 
@@ -7349,6 +7394,7 @@
     return /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uff60\u3000-\u303f]/.test(ch) ? 1 : 0.55;
   }
   function fitDailyGoalTexts(root) {
+    if (typeof injectGoalClearButtons === 'function') injectGoalClearButtons(document);
     var list;
     if (!root) list = document.querySelectorAll('#sec-daily .sch-goal-view');
     else if (root.classList && root.classList.contains('sch-goal-th')) list = root.querySelectorAll('.sch-goal-view');
@@ -7410,8 +7456,62 @@
     });
     setTimeout(function () { fitDailyGoalTexts(); }, 30);
   }
+  /* 12 條窄欄：每欄一個獨立「✕」清除掣 */
+  function injectGoalClearButtons(root) {
+    var scope = root || document;
+    Array.prototype.forEach.call(scope.querySelectorAll('#sec-daily th.sch-goal-th'), function (th) {
+      if (th.querySelector('.sch-goal-clr')) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sch-goal-clr no-print';
+      b.setAttribute('aria-label', '清除這一欄');
+      b.title = '清除這一欄（目標＋該欄所有表現%）';
+      b.textContent = '✕';
+      th.appendChild(b);
+    });
+  }
+  function clearDailyGoalColumn(btn) {
+    var th = btn && btn.closest ? btn.closest('th.sch-goal-th') : null;
+    if (!th) return;
+    var tr = th.parentElement;
+    var ths = Array.prototype.slice.call(tr.querySelectorAll('th.sch-goal-th'));
+    var idx = ths.indexOf(th);
+    if (idx < 0) return;
+    var table = th.closest('table');
+    var rows = table ? Array.prototype.slice.call(table.querySelectorAll('tbody tr.sch-row')) : [];
+    var pctCells = rows.map(function (r) { return r.children[idx + 1]; }).filter(Boolean);
+    var hasPct = pctCells.some(function (td) {
+      var sl = td.querySelector('select.sch-pct');
+      return sl && sl.value;
+    });
+    var hasGoal = !!(th.dataset.goal || '').trim();
+    if (!hasGoal && !hasPct) return;
+    if (!confirm('清除第 ' + (idx + 1) + ' 欄？\n\n將清除這欄的目標名稱及該欄 ' + rows.length + ' 個表現%。')) return;
+    applyDailyGoal(th, '');
+    pctCells.forEach(function (td) {
+      td.querySelectorAll('select.sch-pct').forEach(function (sl) { sl.value = ''; });
+      Array.prototype.forEach.call(td.querySelectorAll('.editable-area'), function (a) { if (!a.textContent.trim()) a.innerHTML = ''; });
+    });
+    if (typeof scheduleAutosave === 'function') scheduleAutosave();
+  }
+  /* 日報頁會動態新增，用 MutationObserver 保證每頁 12 欄都有清除掣 */
+  (function watchDailyGoalColumns() {
+    function boot() {
+      injectGoalClearButtons(document);
+      var host = document.getElementById('daily-pages-container');
+      if (host && window.MutationObserver) {
+        var mo = new MutationObserver(function () { injectGoalClearButtons(document); });
+        mo.observe(host, { childList: true, subtree: true });
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 120); });
+    else setTimeout(boot, 120);
+  })();
+
   document.addEventListener('click', function (e) {
     var t = e.target;
+    var clr = t && t.closest ? t.closest('#sec-daily .sch-goal-clr') : null;
+    if (clr) { e.preventDefault(); e.stopPropagation(); clearDailyGoalColumn(clr); return; }
     var th = t && t.closest ? t.closest('#sec-daily th.sch-goal-th') : null;
     if (!th) return;
     // 清除鍵：按住 Shift 再點可以清空該欄
@@ -8753,18 +8853,49 @@
     alert(`已成功儲存個案【${caseName} (${ay}學年)】的完整病歷與報告！`);
   }
 
-  function refreshCaseSelector(selectedKey = '') {
-    const selector = document.getElementById('caseSelector');
-    selector.innerHTML = '<option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>';
-
+  function caseStorageKeys() {
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('mso_case_')) {
-        keys.push(k);
-      }
+      if (k && k.startsWith('mso_case_')) keys.push(k);
     }
-    keys.sort();
+    return keys;
+  }
+  function caseKeyYear(k) {
+    const raw = String(k || '').replace('mso_case_', '');
+    return raw.includes('__') ? raw.split('__')[0] : '';
+  }
+  function applyCaseYearFilter(year) {
+    try { localStorage.setItem('mso_case_year_filter', year || ''); } catch (e) { /* 私密模式忽略 */ }
+    const sel = document.getElementById('caseSelector');
+    refreshCaseSelector(sel ? sel.value : '');
+  }
+  function refreshCaseSelector(selectedKey = '') {
+    const selector = document.getElementById('caseSelector');
+    if (!selector) return;
+    const filterEl = document.getElementById('caseYearFilter');
+    const allKeys = caseStorageKeys().sort();
+
+    /* 學年清單（由已存個案自動整理） */
+    if (filterEl && filterEl.dataset.init !== '1') {
+      filterEl.dataset.init = '1';
+      try {
+        const saved = localStorage.getItem('mso_case_year_filter') || '';
+        if (saved) filterEl.dataset.pending = saved;
+      } catch (e) { /* 忽略 */ }
+    }
+    if (filterEl) {
+      const cur = filterEl.value || filterEl.dataset.pending || '';
+      delete filterEl.dataset.pending;
+      const years = Array.from(new Set(allKeys.map(caseKeyYear))).filter(Boolean).sort();
+      filterEl.innerHTML = '<option value="">全部學年</option>'
+        + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 學年</option>`).join('');
+      filterEl.value = years.indexOf(cur) !== -1 ? cur : '';
+    }
+    const wantYear = filterEl ? filterEl.value : '';
+    const keys = wantYear ? allKeys.filter(k => caseKeyYear(k) === wantYear) : allKeys;
+
+    selector.innerHTML = '<option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>';
 
     keys.forEach(k => {
       const raw = k.replace('mso_case_', '');
