@@ -7832,6 +7832,12 @@
 
   /* 月報「職能領域」預設文字（新增空白病歷時用來還原，避免殘留上一個個案的自訂項目） */
   var MP_AREA_DEFAULTS = null;
+  /* 版面載入時先記住「職能領域」原始文字，之後換個案／新開個案要靠它還原 */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(captureMpAreaDefaults, 0); });
+  } else {
+    setTimeout(captureMpAreaDefaults, 0);
+  }
   function captureMpAreaDefaults() {
     if (MP_AREA_DEFAULTS) return;
     var t = document.querySelector('#monthly-pages-container .mp-area-text');
@@ -8663,8 +8669,136 @@
     };
   }
 
+  /* ===================================================================
+     換個案／新開個案前，先將整個 workspace 還原到「空白」狀態，
+     之後才套用存檔；否則新個案欄位少過舊個案時就會殘留舊資料。
+     =================================================================== */
+  function resetWorkspaceContent() {
+    /* 1) 日報：回到一頁、清乾淨每一行、12 條窄欄目標、學校同範疇下拉 */
+    var dContainer = document.getElementById('daily-pages-container');
+    if (dContainer) {
+      while (dContainer.querySelectorAll('.a4-responsive-wrapper').length > 1) {
+        dContainer.removeChild(dContainer.lastElementChild);
+      }
+      var firstPage = dContainer.querySelector('.a4-responsive-wrapper');
+      if (firstPage) {
+        var defRows = 13;
+        try { if (typeof dailyCapacity === 'function') defRows = Math.min(13, dailyCapacity()); } catch (e) {}
+        try { if (typeof ensureDailyRowCount === 'function') ensureDailyRowCount(firstPage, defRows); } catch (e) {}
+        Array.prototype.forEach.call(firstPage.querySelectorAll('tbody tr.sch-row'), function (tr) {
+          Array.prototype.forEach.call(tr.querySelectorAll('select'), function (sl) { sl.value = ''; });
+          Array.prototype.forEach.call(tr.querySelectorAll('input'), function (inp) {
+            if (inp.type === 'text' || inp.type === 'date' || !inp.type) inp.value = '';
+            if (inp.classList && inp.classList.contains('df-text')) inp.dataset.iso = '';
+          });
+          Array.prototype.forEach.call(tr.querySelectorAll('.editable-area'), function (a) { a.innerHTML = ''; });
+        });
+        Array.prototype.forEach.call(firstPage.querySelectorAll('th.sch-goal-th'), function (th) {
+          if (typeof applyDailyGoal === 'function') applyDailyGoal(th, '');
+          else { th.dataset.goal = ''; var v = th.querySelector('.sch-goal-view'); if (v) { v.textContent = ''; v.dataset.fullText = ''; } }
+        });
+        Array.prototype.forEach.call(firstPage.querySelectorAll('select.sch-school-select, select.sch-cat-select, select.sch-grade-select, select.sch-grade-letter, select.sch-rep-school'), function (sl) {
+          sl.selectedIndex = 0;
+        });
+        Array.prototype.forEach.call(firstPage.querySelectorAll('.sch-mirror'), function (m) { m.textContent = ''; });
+      }
+    }
+
+    /* 2) 月報：回到一頁，清記錄格同職能領域文字 */
+    var mContainer = document.getElementById('monthly-pages-container');
+    if (mContainer) {
+      while (mContainer.querySelectorAll('.a4-responsive-wrapper').length > 1) {
+        mContainer.removeChild(mContainer.lastElementChild);
+      }
+      if (typeof captureMpAreaDefaults === 'function') captureMpAreaDefaults();
+      Array.prototype.forEach.call(mContainer.querySelectorAll('.mp-caret'), function (c) { c.innerHTML = ''; });
+      Array.prototype.forEach.call(mContainer.querySelectorAll('.mp-area-text'), function (el) {
+        if (typeof MP_AREA_DEFAULTS !== 'undefined' && MP_AREA_DEFAULTS) el.innerHTML = MP_AREA_DEFAULTS.text;
+      });
+      Array.prototype.forEach.call(mContainer.querySelectorAll('input.mp-area-data'), function (el) {
+        if (typeof MP_AREA_DEFAULTS !== 'undefined' && MP_AREA_DEFAULTS) el.value = MP_AREA_DEFAULTS.data;
+      });
+      Array.prototype.forEach.call(mContainer.querySelectorAll('.mp-area-pop'), function (pp) { pp.hidden = true; });
+      if (typeof renumberMpItems === 'function') renumberMpItems();
+      if (typeof renumberMonthlyPages === 'function') renumberMonthlyPages();
+    }
+
+    /* 3) 三個報告頁：文字、輸入框、下拉、多選、勾選、評估工具全部回預設 */
+    Array.prototype.forEach.call(document.querySelectorAll('input[type="text"], input[type="date"]'), function (inp) {
+      if (inp.id === 'academicYearControl') return;
+      if (inp.closest && inp.closest('#sec-leave')) return;       /* 假期表下面另外處理 */
+      inp.value = '';
+      if (inp.classList && inp.classList.contains('df-text')) inp.dataset.iso = '';
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('select'), function (sel) {
+      if (sel.id === 'therapistAccountRole' || sel.id === 'caseSelector' || sel.id === 'printModeSelect' || sel.id === 'caseYearFilter' || sel.id === 'cloudYearFilter') return;
+      if (sel.closest && sel.closest('#sec-leave')) return;
+      sel.selectedIndex = 0;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.sync-freq'), function (el) {
+      el.textContent = '一週一次，每次40分鐘';
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.multi-select-dropdown.sync-past-therapy'), function (dd) {
+      try { setMultiSelectValues(dd, []); } catch (e) {}
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.dynamic-obs-tool-host'), function (host) {
+      var defaultObs = (host.dataset.defaultObs || '').split(',').filter(Boolean);
+      var defaultTools = (host.dataset.defaultTools || '').split(',').filter(Boolean);
+      Array.prototype.forEach.call(host.querySelectorAll('.obs-picker input'), function (cb) { cb.checked = defaultObs.indexOf(cb.value) !== -1; });
+      Array.prototype.forEach.call(host.querySelectorAll('.tool-picker input'), function (cb) { cb.checked = defaultTools.indexOf(cb.value) !== -1; });
+      try { renderHostSectionsByElement(host); } catch (e) {}
+    });
+    /* 臨床觀察各項目的文字格（.obs-val）不屬 .editable-area，要單獨清空；
+       否則個案 A 嘅觀察內容會一路留到個案 B */
+    Array.prototype.forEach.call(document.querySelectorAll('.dynamic-obs-tool-host .obs-line .obs-val'), function (v) {
+      v.innerHTML = '';
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.editable-area'), function (el) {
+      if (el.closest && el.closest('#sec-leave')) return;
+      if (el.classList.contains('default-followup-progress')) {
+        el.textContent = '個案整體能力經學年大量介入後有明顯提升，但整體能力仍然較不穩定，下學年仍然有服務介入需要。';
+      } else {
+        el.innerHTML = '';
+      }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.chk-item'), function (chk) { chk.classList.remove('checked'); });
+    try { if (typeof resetAllToolAnalysis === 'function') resetAllToolAnalysis(); } catch (e) {}
+
+    /* 4) 假期申請表：清空（保留申請人姓名，因為佢係治療師本人） */
+    Array.prototype.forEach.call(document.querySelectorAll('#sec-leave [data-lv]'), function (el) {
+      var k = el.getAttribute('data-lv');
+      if (k === 'cn' || k === 'en' || k === 'post' || k === 'park1' || k === 'park2') return;
+      if (el.classList.contains('lv-chk')) { el.dataset.on = '0'; return; }
+      if (el.classList.contains('lv-slot')) {
+        el.dataset.val = '';
+        Array.prototype.forEach.call(el.querySelectorAll('.o'), function (x) { x.classList.remove('on'); });
+        return;
+      }
+      el.value = '';
+      if (el.classList && el.classList.contains('df-text')) el.dataset.iso = '';
+    });
+    if (typeof fitParkLines === 'function') fitParkLines();
+    if (typeof fitDateFields === 'function') fitDateFields();
+    if (typeof fitDnumFields === 'function') fitDnumFields();
+
+    /* 5) 日期預設回今日、鏡像文字同步 */
+    var todayStr = (typeof getLocalTodayStr === 'function') ? getLocalTodayStr() : '';
+    if (todayStr) {
+      Array.prototype.forEach.call(document.querySelectorAll('.default-today'), function (inp) {
+        if (inp.closest && inp.closest('#sec-leave')) return;
+        if (inp.classList.contains('df-text')) { if (typeof setDateFieldValue === 'function') setDateFieldValue(inp, todayStr); }
+        else inp.value = todayStr;
+      });
+    }
+    if (typeof window.refreshInfoMirrors === 'function') { try { window.refreshInfoMirrors(); } catch (e) {} }
+    if (typeof recalcAllAges === 'function') { try { recalcAllAges(); } catch (e) {} }
+    if (typeof syncGradeBoxes === 'function') { try { syncGradeBoxes(); } catch (e) {} }
+  }
+
   function restoreWorkspaceState(data) {
     if (!data) return;
+    /* 先清空上一個個案嘅所有內容，再套用存檔，避免欄位數目唔同而殘留 */
+    try { resetWorkspaceContent(); } catch (e) { console.warn('resetWorkspaceContent', e); }
 
     if (data.activeTab) {
       const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').includes("'" + data.activeTab + "'"));
@@ -8926,73 +9060,8 @@
   function createNewCase() {
     if (!confirm('確定要清空目前畫面以建立新的空白病歷嗎？（未儲存的修改將會遺失）')) return;
     document.getElementById('caseSelector').value = '';
-
-    const container = document.getElementById('daily-pages-container');
-    while (container.querySelectorAll('.a4-responsive-wrapper').length > 1) {
-      container.removeChild(container.lastElementChild);
-    }
-    const mContainer = document.getElementById('monthly-pages-container');
-    if (mContainer) {
-      while (mContainer.querySelectorAll('.a4-responsive-wrapper').length > 1) {
-        mContainer.removeChild(mContainer.lastElementChild);
-      }
-      renumberMonthlyPages();
-    }
-
-    document.querySelectorAll('input[type="text"]').forEach(inp => {
-      if (inp.id !== 'academicYearControl') inp.value = '';
-    });
-    document.querySelectorAll('input[type="date"]').forEach(inp => inp.value = '');
-    document.querySelectorAll('select').forEach(sel => {
-      if (sel.id !== 'therapistAccountRole' && sel.id !== 'caseSelector' && sel.id !== 'printModeSelect') {
-        sel.selectedIndex = 0;
-      }
-    });
-    document.querySelectorAll('.sync-freq').forEach(el => {
-      el.textContent = '一週一次，每次40分鐘';
-    });
-    document.querySelectorAll('.multi-select-dropdown.sync-past-therapy').forEach(dd => {
-      setMultiSelectValues(dd, []);
-    });
-
-    // 重置臨床觀察與評估工具選項至各報告預設狀態
-    document.querySelectorAll('.dynamic-obs-tool-host').forEach(host => {
-      const defaultObs = (host.dataset.defaultObs || '').split(',').filter(Boolean);
-      const defaultTools = (host.dataset.defaultTools || '').split(',').filter(Boolean);
-      host.querySelectorAll('.obs-picker input').forEach(cb => cb.checked = defaultObs.includes(cb.value));
-      host.querySelectorAll('.tool-picker input').forEach(cb => cb.checked = defaultTools.includes(cb.value));
-      renderHostSectionsByElement(host);
-    });
-
-    // 清空可編輯區並還原跟進報告「進展狀況」預設評估句型
-    document.querySelectorAll('.editable-area').forEach(el => {
-      if (el.classList.contains('default-followup-progress')) {
-        el.textContent = '個案整體能力經學年大量介入後有明顯提升，但整體能力仍然較不穩定，下學年仍然有服務介入需要。';
-      } else {
-        el.innerHTML = '';
-      }
-    });
-
-    document.querySelectorAll('.chk-item').forEach(chk => chk.classList.remove('checked'));
-    resetAllToolAnalysis();
-
-    // 月報矩陣：清空治療記錄格、職能領域回預設、日期欄內部 ISO 值一併清掉（否則會殘留上一個個案）
-    captureMpAreaDefaults();
-    document.querySelectorAll('.mp-caret').forEach(c => { c.innerHTML = ''; });
-    document.querySelectorAll('.mp-area-text').forEach(el => {
-      if (MP_AREA_DEFAULTS) el.innerHTML = MP_AREA_DEFAULTS.text;
-    });
-    document.querySelectorAll('input.mp-area-data').forEach(el => {
-      if (MP_AREA_DEFAULTS) el.value = MP_AREA_DEFAULTS.data;
-    });
-    document.querySelectorAll('.df-text').forEach(inp => { inp.dataset.iso = ''; });
-    document.querySelectorAll('.mp-area-pop').forEach(p => { p.hidden = true; });
-    renumberMpItems();
-
-    const todayStr = getLocalTodayStr();
-    document.querySelectorAll('.default-today').forEach(inp => {
-      if (inp.classList.contains('df-text')) setDateFieldValue(inp, todayStr); else inp.value = todayStr;
-    });
+    /* 用同一個「徹底清空」流程，連日報 12 條窄欄目標都會清走 */
+    try { resetWorkspaceContent(); } catch (e) { console.warn(e); }
     cloudDirty = false;
     cloudEverSynced = false;
     updateCloudBadge('local', '僅本機');
