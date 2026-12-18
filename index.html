@@ -2838,11 +2838,15 @@
   }
   @media print { .gender-box select.sync-gender { display: none !important; } }
 
-  /* 日報資訊列 */
-  #sec-daily .sch-daily-meta .sch-mirror { min-width: 0; font-size: 12pt !important; line-height: 1.45; }
-  #sec-daily .sch-daily-meta .sch-mirror[data-mirror="sync-name"] { min-width: 34mm; max-width: 44mm; }
-  #sec-daily .sch-daily-meta .sch-mirror[data-mirror="sync-class"] { min-width: 18mm; max-width: 26mm; }
-  #sec-daily .sch-daily-meta .sch-mirror[data-mirror="sync-id"] { min-width: 26mm; max-width: 32mm; }
+  /* 日報資訊列（自動縮字：學校、標題、姓名、班別、身份證號碼） */
+  #sec-daily .sch-daily-school select.sch-school-select { max-width: 140mm; white-space: nowrap; }
+  #sec-daily .sch-daily-title { white-space: nowrap; }
+  #sec-daily .sch-daily-meta .sch-mirror { min-width: 0; font-size: 12pt; line-height: 1.35; vertical-align: middle; white-space: nowrap; }
+  #sec-daily .sch-daily-meta .sch-mirror[data-mirror="sync-name"] { min-width: 30mm; max-width: 44mm; }
+  #sec-daily .sch-daily-meta .sch-mirror[data-mirror="sync-class"] { min-width: 16mm; max-width: 26mm; }
+  #sec-daily .sch-daily-meta .sch-mirror[data-mirror="sync-id"] { min-width: 24mm; max-width: 34mm; }
+  #caseNameFilter, #cloudNameFilter { outline: none; }
+  #caseNameFilter:focus, #cloudNameFilter:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.14); }
   #sec-daily .sch-daily-tbl th.sch-hrow2 th, #sec-daily .sch-daily-tbl tr.sch-hrow2 th { font-weight: 400; }
 
   /* 未選性別時顯示「☐男 ☐女」，不加下拉箭頭 */
@@ -2952,9 +2956,13 @@
 
   <div class="case-bar-group">
     <strong>已存個案：</strong>
-    <select id="caseYearFilter" onchange="applyCaseYearFilter(this.value)" title="按學年篩選已存個案" style="max-width:132px;">
+    <select id="caseYearFilter" onchange="applyCaseYearFilter(this.value)" title="按學年篩選已存個案" style="max-width:128px;">
       <option value="">全部學年</option>
     </select>
+    <select id="caseSchoolFilter" onchange="applyCaseSchoolFilter(this.value)" title="按學校篩選已存個案" style="max-width:142px;">
+      <option value="">全部學校</option>
+    </select>
+    <input type="search" id="caseNameFilter" oninput="applyCaseNameFilter(this.value)" placeholder="搜尋姓名…" title="輸入學生姓名篩選已存個案" style="width:112px;padding:4px 7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;background:#fff;">
     <select id="caseSelector" onchange="loadSelectedCase()">
       <option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>
     </select>
@@ -3973,6 +3981,10 @@
         <select id="cloudYearFilter" onchange="renderCloudCases()" title="按學年篩選雲端個案" style="font-size:12.5px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
           <option value="">全部學年</option>
         </select>
+        <select id="cloudSchoolFilter" onchange="renderCloudCases()" title="按學校篩選雲端個案" style="font-size:12.5px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;max-width:152px;">
+          <option value="">全部學校</option>
+        </select>
+        <input type="search" id="cloudNameFilter" oninput="renderCloudCases()" placeholder="搜尋姓名…" title="輸入學生姓名篩選雲端個案" style="width:128px;font-size:12.5px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;">
         <button type="button" class="tm-btn" onclick="cloudDiagnose()" title="顯示後端實際回傳的欄位，用來核對個案編號">🩺 診斷</button>
         <button type="button" class="tm-btn" onclick="refreshCloudCases()">🔄 重新整理</button>
         <button type="button" class="tm-btn ghost" onclick="closeCloudCases()">✕ 關閉</button>
@@ -4009,6 +4021,7 @@
     document.querySelectorAll('.academic-year-display').forEach(el => {
       el.textContent = text;
     });
+    if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields();
   }
 
   // ================= 治療師專業設定 =================
@@ -6578,35 +6591,51 @@
   function cloudCaseYear(c) {
     return String(pickField(c, ['academicYear', 'academic_year', '學年', 'year']) || '').trim();
   }
+  function cloudCaseSchool(c) {
+    return String(pickField(c, ['school', 'dailySchool', 'schoolName', '學校', '所屬學校']) || '').trim();
+  }
+  function cloudCaseLabel(c) {
+    const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
+    const cnName = decodePercentText(pickField(c, nameKeys));
+    const idStr = pickField(c, ['caseId', 'caseID', 'caseid', 'case_id', 'caseKey', 'key', 'id', '個案編號', '個案識別碼', '病歷編號']);
+    const fromId = idStr.indexOf('__') !== -1 ? idStr.split('__').slice(1).join('__') : '';
+    const derived = !cnName && fromId ? decodePercentText(fromId) : '';
+    return cnName || derived || idStr || '（未命名個案）';
+  }
   function renderCloudCases() {
     const listEl = document.getElementById('cloudCasesList');
     if (!listEl) return;
     const sel = document.getElementById('cloudYearFilter');
+    const schSel = document.getElementById('cloudSchoolFilter');
+    const nameEl = document.getElementById('cloudNameFilter');
     const want = sel ? sel.value : '';
-    const cases = want ? CLOUD_CASES.filter(c => cloudCaseYear(c) === want) : CLOUD_CASES.slice();
+    const wantSchool = schSel ? schSel.value : '';
+    const wantName = nameEl ? nameEl.value.trim().toLowerCase() : '';
+    const cases = CLOUD_CASES.filter(c => {
+      if (want && cloudCaseYear(c) !== want) return false;
+      if (wantSchool && cloudCaseSchool(c) !== wantSchool) return false;
+      if (wantName && cloudCaseLabel(c).toLowerCase().indexOf(wantName) === -1) return false;
+      return true;
+    });
     if (!CLOUD_CASES.length) {
       listEl.innerHTML = '<div class="cloud-empty">雲端尚未有紀錄。請先在主頁填寫個案資料，再按「☁️ 上傳雲端」。</div>';
       return;
     }
     if (!cases.length) {
-      listEl.innerHTML = '<div class="cloud-empty">呢個學年（' + escapeHtml(want) + '）冇雲端紀錄，試下揀「全部學年」。</div>';
+      listEl.innerHTML = '<div class="cloud-empty">沒有符合篩選條件的雲端紀錄，請試試清除學年、學校或姓名關鍵字。</div>';
       return;
     }
     listEl.innerHTML = `
         <table class="cloud-table">
-          <thead><tr><th>個案</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
+          <thead><tr><th>個案</th><th>學校</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
           <tbody>
             ${cases.map(c => {
-              // 後端 list 可能沒回 caseName（或表中該欄為空），退回其他常見欄位，再退回個案編號中的姓名
-              const nameKeys = ['caseName', 'name', 'caseTitle', 'title', 'clientName', 'patientName', '個案', '個案姓名', '姓名'];
-              const cnName = decodePercentText(pickField(c, nameKeys));
               const ayVal = cloudCaseYear(c);
+              const schVal = cloudCaseSchool(c);
               const roleVal = pickField(c, ['therapistRole', 'therapist_role', '治療師', 'role']);
               const updVal = pickField(c, ['updatedAt', 'updated_at', 'clientUpdatedAt', 'updated', '更新時間', 'lastUpdate']);
               let idStr = pickField(c, ['caseId', 'caseID', 'caseid', 'case_id', 'caseKey', 'key', 'id', '個案編號', '個案識別碼', '病歷編號']);
-              const fromId = idStr.indexOf('__') !== -1 ? idStr.split('__').slice(1).join('__') : '';
-              const derived = !cnName && fromId ? decodePercentText(fromId) : '';
-              const label = cnName || derived || idStr || '（未命名個案）';
+              const label = cloudCaseLabel(c);
               // 後端冇回個案編號時，用「學年 + 姓名」依上傳規則反推
               if (!idStr && label && label !== '（未命名個案）') {
                 idStr = 'mso_case_' + (ayVal || '') + '__' + label;
@@ -6616,6 +6645,7 @@
               return `
               <tr>
                 <td><div>${escapeHtml(label)}</div>${hint}</td>
+                <td>${escapeHtml(schVal)}</td>
                 <td>${escapeHtml(ayVal)}</td>
                 <td>${escapeHtml(roleVal)}</td>
                 <td>${escapeHtml(updVal)}</td>
@@ -6641,6 +6671,15 @@
         sel.innerHTML = '<option value="">全部學年</option>'
           + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 學年</option>`).join('');
         sel.value = years.indexOf(cur) !== -1 ? cur : '';
+      }
+      const schSel = document.getElementById('cloudSchoolFilter');
+      if (schSel) {
+        const builtInSchools = ['石排灣公立學校', '鄭觀應公立學校'];
+        const schools = Array.from(new Set(builtInSchools.concat(CLOUD_CASES.map(cloudCaseSchool)))).filter(Boolean).sort();
+        const curSch = schSel.value || '';
+        schSel.innerHTML = '<option value="">全部學校</option>'
+          + schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        schSel.value = schools.indexOf(curSch) !== -1 ? curSch : '';
       }
       renderCloudCases();
     } catch (e) {
@@ -6835,8 +6874,83 @@
     });
   }
 
+  function fitDailySingleLine(el, maxPt, minPt, maxWidthPx, allowWrapFallback) {
+    if (!el) return;
+    el.style.whiteSpace = 'nowrap';
+    el.style.setProperty('font-size', maxPt + 'pt', 'important');
+    if (!maxWidthPx || maxWidthPx <= 0) return;
+    var size = maxPt;
+    var n = 0;
+    while (el.scrollWidth > maxWidthPx + 1 && size > minPt && n < FIT_GUARD) {
+      size = Math.max(minPt, Math.round((size - 0.5) * 10) / 10);
+      el.style.setProperty('font-size', size + 'pt', 'important');
+      n++;
+    }
+    if (allowWrapFallback && el.scrollWidth > maxWidthPx + 1) {
+      el.style.whiteSpace = 'pre-wrap';
+    }
+  }
+
+  function fitDailyHeaderFields(root) {
+    var scope = root || document;
+    var pages = scope.querySelectorAll
+      ? (scope.classList && scope.classList.contains('daily-page')
+          ? [scope]
+          : Array.prototype.slice.call(scope.querySelectorAll('#daily-pages-container .daily-page, .daily-page')))
+      : [];
+    if (!pages.length && root && root.closest) {
+      var p = root.closest('.daily-page');
+      if (p) pages = [p];
+    }
+    pages.forEach(function (page) {
+      if (page.offsetParent === null) return;
+      /* 學校下拉 */
+      var schoolSel = page.querySelector('.sch-daily-school select.sch-school-select');
+      var schoolBox = page.querySelector('.sch-daily-school');
+      if (schoolSel && schoolBox) {
+        var boxW = schoolBox.clientWidth ? Math.max(120, schoolBox.clientWidth - 18) : 0;
+        var optTxt = schoolSel.options[schoolSel.selectedIndex] ? schoolSel.options[schoolSel.selectedIndex].text : '';
+        if (boxW && optTxt) {
+          var probe = document.createElement('span');
+          probe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;white-space:nowrap;font-weight:700;letter-spacing:0.5px;';
+          probe.style.fontFamily = window.getComputedStyle(schoolSel).fontFamily;
+          probe.textContent = optTxt;
+          document.body.appendChild(probe);
+          var spSize = 10.5, spN = 0;
+          probe.style.fontSize = spSize + 'pt';
+          while (probe.offsetWidth > boxW && spSize > 7 && spN < FIT_GUARD) {
+            spSize = Math.max(7, Math.round((spSize - 0.5) * 10) / 10);
+            probe.style.fontSize = spSize + 'pt';
+            spN++;
+          }
+          document.body.removeChild(probe);
+          schoolSel.style.setProperty('font-size', spSize + 'pt', 'important');
+        } else {
+          schoolSel.style.setProperty('font-size', '10.5pt', 'important');
+        }
+      }
+      /* 學年與報表標題 */
+      var titleEl = page.querySelector('.sch-daily-title');
+      var headEl = page.querySelector('.sch-daily-head');
+      if (titleEl && headEl && headEl.clientWidth > 0) {
+        fitDailySingleLine(titleEl, 12.5, 8.5, headEl.clientWidth - 4, false);
+      }
+      /* 學生姓名、班別、身份證號碼 */
+      var metaEl = page.querySelector('.sch-daily-meta');
+      if (metaEl) {
+        metaEl.querySelectorAll('.sch-mirror').forEach(function (el) {
+          var cs = window.getComputedStyle(el);
+          var mw = parseFloat(cs.maxWidth);
+          var maxW = (!isNaN(mw) && mw > 0) ? mw : (el.clientWidth || 120);
+          fitDailySingleLine(el, 12, 6.5, maxW, true);
+        });
+      }
+    });
+  }
+
   function refitAllText() {
     fitDailyBodyRows();
+    fitDailyHeaderFields();
     fitMonthlyAdviceCells();
     fitReportContentBoxes();
   }
@@ -7723,6 +7837,7 @@
     if (val) {
       document.querySelectorAll('input.sync-school').forEach(function (inp) { inp.value = val; });
     }
+    if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields();
   }
   document.addEventListener('change', function (e) {
     var t = e.target;
@@ -7733,6 +7848,7 @@
     });
     t.classList.toggle('is-empty', !v);
     document.querySelectorAll('input.sync-school').forEach(function (inp) { inp.value = v; });
+    if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields();
     if (typeof scheduleAutosave === 'function') scheduleAutosave();
   });
   function newDailyPageShell() {
@@ -7751,7 +7867,7 @@
       if (srcSel[i]) s.selectedIndex = srcSel[i].selectedIndex;
     });
     container.appendChild(clone);
-    setTimeout(function () { fitDailyGoalTexts(clone); }, 0);
+    setTimeout(function () { fitDailyGoalTexts(clone); if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields(clone); }, 0);
     return clone;
   }
   function ensureDailyRowCount(wrap, n) {
@@ -8808,7 +8924,7 @@
       if (inp.classList && inp.classList.contains('df-text')) inp.dataset.iso = '';
     });
     Array.prototype.forEach.call(document.querySelectorAll('select'), function (sel) {
-      if (sel.id === 'therapistAccountRole' || sel.id === 'caseSelector' || sel.id === 'printModeSelect' || sel.id === 'caseYearFilter' || sel.id === 'cloudYearFilter') return;
+      if (sel.id === 'therapistAccountRole' || sel.id === 'caseSelector' || sel.id === 'printModeSelect' || sel.id === 'caseYearFilter' || sel.id === 'caseSchoolFilter' || sel.id === 'cloudYearFilter' || sel.id === 'cloudSchoolFilter') return;
       if (sel.closest && sel.closest('#sec-leave')) return;
       sel.selectedIndex = 0;
     });
@@ -9075,8 +9191,43 @@
     const raw = String(k || '').replace('mso_case_', '');
     return raw.includes('__') ? raw.split('__')[0] : '';
   }
+  function extractLocalCaseMeta(k) {
+    const raw = String(k || '').replace('mso_case_', '');
+    let year = '', name = raw, school = '';
+    if (raw.includes('__')) {
+      const parts = raw.split('__');
+      year = parts[0];
+      name = parts.slice(1).join('__');
+    }
+    try {
+      const txt = localStorage.getItem(k);
+      if (txt) {
+        const st = JSON.parse(txt);
+        if (st && st.dailySchool) school = String(st.dailySchool).trim();
+        if (!school && st && st.sections) {
+          for (const secKey of Object.keys(st.sections)) {
+            const sec = st.sections[secKey];
+            if (sec && Array.isArray(sec.inputs)) {
+              const hit = sec.inputs.find(inp => inp && (inp.cls || '').indexOf('sync-school') !== -1 && String(inp.val || '').trim());
+              if (hit) { school = String(hit.val).trim(); break; }
+            }
+          }
+        }
+      }
+    } catch (e) { /* 忽略損毀的紀錄 */ }
+    return { key: k, year, name, school };
+  }
   function applyCaseYearFilter(year) {
     try { localStorage.setItem('mso_case_year_filter', year || ''); } catch (e) { /* 私密模式忽略 */ }
+    const sel = document.getElementById('caseSelector');
+    refreshCaseSelector(sel ? sel.value : '');
+  }
+  function applyCaseSchoolFilter(school) {
+    try { localStorage.setItem('mso_case_school_filter', school || ''); } catch (e) { /* 私密模式忽略 */ }
+    const sel = document.getElementById('caseSelector');
+    refreshCaseSelector(sel ? sel.value : '');
+  }
+  function applyCaseNameFilter() {
     const sel = document.getElementById('caseSelector');
     refreshCaseSelector(sel ? sel.value : '');
   }
@@ -9084,7 +9235,10 @@
     const selector = document.getElementById('caseSelector');
     if (!selector) return;
     const filterEl = document.getElementById('caseYearFilter');
+    const schoolFilterEl = document.getElementById('caseSchoolFilter');
+    const nameFilterEl = document.getElementById('caseNameFilter');
     const allKeys = caseStorageKeys().sort();
+    const allMeta = allKeys.map(extractLocalCaseMeta);
 
     /* 學年清單（由已存個案自動整理） */
     if (filterEl && filterEl.dataset.init !== '1') {
@@ -9097,27 +9251,51 @@
     if (filterEl) {
       const cur = filterEl.value || filterEl.dataset.pending || '';
       delete filterEl.dataset.pending;
-      const years = Array.from(new Set(allKeys.map(caseKeyYear))).filter(Boolean).sort();
+      const years = Array.from(new Set(allMeta.map(m => m.year))).filter(Boolean).sort();
       filterEl.innerHTML = '<option value="">全部學年</option>'
         + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 學年</option>`).join('');
       filterEl.value = years.indexOf(cur) !== -1 ? cur : '';
     }
+
+    /* 學校清單（預設學校 + 已存個案內出現的學校） */
+    if (schoolFilterEl && schoolFilterEl.dataset.init !== '1') {
+      schoolFilterEl.dataset.init = '1';
+      try {
+        const savedSch = localStorage.getItem('mso_case_school_filter') || '';
+        if (savedSch) schoolFilterEl.dataset.pending = savedSch;
+      } catch (e) { /* 忽略 */ }
+    }
+    if (schoolFilterEl) {
+      const curSch = schoolFilterEl.value || schoolFilterEl.dataset.pending || '';
+      delete schoolFilterEl.dataset.pending;
+      const builtInSchools = ['石排灣公立學校', '鄭觀應公立學校'];
+      const schools = Array.from(new Set(builtInSchools.concat(allMeta.map(m => m.school)))).filter(Boolean).sort();
+      schoolFilterEl.innerHTML = '<option value="">全部學校</option>'
+        + schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      schoolFilterEl.value = schools.indexOf(curSch) !== -1 ? curSch : '';
+    }
+
     const wantYear = filterEl ? filterEl.value : '';
-    const keys = wantYear ? allKeys.filter(k => caseKeyYear(k) === wantYear) : allKeys;
+    const wantSchool = schoolFilterEl ? schoolFilterEl.value : '';
+    const wantName = nameFilterEl ? nameFilterEl.value.trim().toLowerCase() : '';
+    const filtered = allMeta.filter(m => {
+      if (wantYear && m.year !== wantYear) return false;
+      if (wantSchool && m.school !== wantSchool) return false;
+      if (wantName && String(m.name || '').toLowerCase().indexOf(wantName) === -1) return false;
+      return true;
+    });
 
     selector.innerHTML = '<option value="">-- 選擇已儲存個案 / 新增空白病歷 --</option>';
 
-    keys.forEach(k => {
-      const raw = k.replace('mso_case_', '');
-      let label = raw;
-      if (raw.includes('__')) {
-        const [ayPart, namePart] = raw.split('__');
-        label = `${namePart} (${ayPart}學年)`;
-      }
+    filtered.forEach(m => {
+      const parts = [];
+      if (m.school) parts.push(m.school);
+      if (m.year) parts.push(`${m.year}學年`);
+      const label = parts.length ? `${m.name} (${parts.join(' · ')})` : m.name;
       const opt = document.createElement('option');
-      opt.value = k;
+      opt.value = m.key;
       opt.textContent = label;
-      if (k === selectedKey) opt.selected = true;
+      if (m.key === selectedKey) opt.selected = true;
       selector.appendChild(opt);
     });
   }
@@ -11105,14 +11283,15 @@
       document.querySelectorAll('.sch-mirror').forEach(refreshMirror);
       refreshGenders();
       refreshFooters();
+      if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields();
     };
 
     function bindMirror(el) {
       if (el.dataset.mirrorBound) return;
       el.dataset.mirrorBound = '1';
       var isName = el.classList.contains('sch-mirror-name');
-      el.addEventListener('input', function () { pushValue(el); refreshFooters(); });
-      el.addEventListener('blur', function () { pushValue(el); refreshFooters(); });
+      el.addEventListener('input', function () { pushValue(el); refreshFooters(); if (typeof fitDailyHeaderFields === 'function' && el.closest('#sec-daily')) fitDailyHeaderFields(el); });
+      el.addEventListener('blur', function () { pushValue(el); refreshFooters(); if (typeof fitDailyHeaderFields === 'function' && el.closest('#sec-daily')) fitDailyHeaderFields(el); });
       el.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
         if (isName) { e.preventDefault(); document.execCommand('insertLineBreak'); pushValue(el); }
