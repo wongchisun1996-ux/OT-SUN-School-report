@@ -4662,8 +4662,12 @@
       </div>
     </div>
     <div class="cloud-list" id="cloudCasesList"></div>
-    <div class="modal-foot">
-      <span>載入後會覆蓋目前畫面，請先儲存未上傳的修改。</span>
+    <div class="modal-foot" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span id="cloudBatchStatus">載入會覆蓋目前畫面；使用「下載」會儲存至本機「已存個案」，不覆蓋目前畫面。</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="tm-btn" id="btnCloudDownloadSelected" onclick="downloadSelectedCloudCases()" disabled style="opacity:0.65;">☑️ 下載已勾選 (0)</button>
+        <button type="button" class="tm-btn" id="btnCloudDownloadAll" onclick="downloadAllCloudCases()" style="background:#2563eb;color:#fff;border-color:#2563eb;">⬇️ 一鍵下載全部</button>
+      </div>
     </div>
   </div>
 </div>
@@ -7291,15 +7295,17 @@
     });
     if (!CLOUD_CASES.length) {
       listEl.innerHTML = '<div class="cloud-empty">雲端尚未有紀錄。請先在主頁填寫個案資料，再按「☁️ 上傳雲端」。</div>';
+      updateCloudSelectedCount();
       return;
     }
     if (!cases.length) {
       listEl.innerHTML = '<div class="cloud-empty">沒有符合篩選條件的雲端紀錄，請試試清除學年、學校或姓名關鍵字。</div>';
+      updateCloudSelectedCount();
       return;
     }
     listEl.innerHTML = `
         <table class="cloud-table">
-          <thead><tr><th>個案</th><th>學校</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
+          <thead><tr><th style="width:34px;text-align:center;"><input type="checkbox" id="cloudCheckAll" onclick="toggleAllCloudChecks(this.checked)" title="全選／取消全選"></th><th>個案</th><th>學校</th><th>學年</th><th>治療師</th><th>更新時間</th><th style="width:110px;">操作</th></tr></thead>
           <tbody>
             ${cases.map(c => {
               const ayVal = cloudCaseYear(c);
@@ -7316,6 +7322,7 @@
                          : '<div style="font-size:11px;color:#b91c1c;">後端未回傳個案編號，無法載入</div>';
               return `
               <tr>
+                <td style="text-align:center;"><input type="checkbox" class="cloud-row-chk" data-id="${escapeHtml(idStr)}" data-name="${escapeHtml(label)}" data-ay="${escapeHtml(ayVal)}" onchange="updateCloudSelectedCount()"${idStr ? '' : ' disabled'}></td>
                 <td><div>${escapeHtml(label)}</div>${hint}</td>
                 <td>${escapeHtml(schVal)}</td>
                 <td>${escapeHtml(ayVal)}</td>
@@ -7329,6 +7336,95 @@
             }).join('')}
           </tbody>
         </table>`;
+    updateCloudSelectedCount();
+  }
+  function toggleAllCloudChecks(checked) {
+    document.querySelectorAll('#cloudCasesList .cloud-row-chk:not(:disabled)').forEach(cb => {
+      cb.checked = !!checked;
+    });
+    updateCloudSelectedCount();
+  }
+  function updateCloudSelectedCount() {
+    const chks = Array.from(document.querySelectorAll('#cloudCasesList .cloud-row-chk:not(:disabled)'));
+    const checked = chks.filter(cb => cb.checked);
+    const btnSel = document.getElementById('btnCloudDownloadSelected');
+    if (btnSel) {
+      btnSel.textContent = `☑️ 下載已勾選 (${checked.length})`;
+      btnSel.disabled = checked.length === 0;
+      btnSel.style.opacity = checked.length === 0 ? '0.65' : '1';
+    }
+    const allBox = document.getElementById('cloudCheckAll');
+    if (allBox) {
+      allBox.checked = chks.length > 0 && checked.length === chks.length;
+      allBox.indeterminate = checked.length > 0 && checked.length < chks.length;
+    }
+  }
+  async function fetchAndSaveCloudCase(rawId, name, ay) {
+    const cands = buildCaseIdCandidates(rawId, name, ay);
+    if (!cands.length) return { ok: false, name, error: '無法辨識個案編號' };
+    let lastErr = null;
+    for (let i = 0; i < cands.length; i++) {
+      const caseId = cands[i];
+      try {
+        const r = await cloudCall('get', { caseId: caseId }, 30000);
+        if (!r.state) { lastErr = new Error('沒有可還原的內容'); continue; }
+        localStorage.setItem(caseId, JSON.stringify(r.state));
+        return { ok: true, id: caseId, name };
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    return { ok: false, name, error: lastErr ? lastErr.message : '下載失敗' };
+  }
+  async function batchDownloadCloudCases(items) {
+    if (!items || !items.length) return;
+    const statusEl = document.getElementById('cloudBatchStatus');
+    const btnSel = document.getElementById('btnCloudDownloadSelected');
+    const btnAll = document.getElementById('btnCloudDownloadAll');
+    if (btnSel) btnSel.disabled = true;
+    if (btnAll) btnAll.disabled = true;
+    let okCount = 0;
+    const failed = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (statusEl) statusEl.textContent = `⏳ 正在下載 ${i + 1} / ${items.length}：${it.name}…`;
+      const res = await fetchAndSaveCloudCase(it.id, it.name, it.ay);
+      if (res.ok) okCount++;
+      else failed.push(`${it.name}（${res.error}）`);
+    }
+    if (typeof refreshCaseSelector === 'function') refreshCaseSelector();
+    if (btnAll) btnAll.disabled = false;
+    updateCloudSelectedCount();
+    const msg = failed.length
+      ? `✅ 已下載 ${okCount} 筆至本機「已存個案」，失敗 ${failed.length} 筆：${failed.slice(0, 3).join('、')}`
+      : `✅ 已成功下載全部 ${okCount} 筆個案至本機「已存個案」！`;
+    if (statusEl) statusEl.textContent = msg;
+    alert(msg);
+  }
+  function downloadSelectedCloudCases() {
+    const items = Array.from(document.querySelectorAll('#cloudCasesList .cloud-row-chk:checked:not(:disabled)')).map(cb => ({
+      id: cb.dataset.id,
+      name: cb.dataset.name,
+      ay: cb.dataset.ay
+    }));
+    if (!items.length) {
+      alert('請先勾選要下載的個案。');
+      return;
+    }
+    batchDownloadCloudCases(items);
+  }
+  function downloadAllCloudCases() {
+    const items = Array.from(document.querySelectorAll('#cloudCasesList .cloud-row-chk:not(:disabled)')).map(cb => ({
+      id: cb.dataset.id,
+      name: cb.dataset.name,
+      ay: cb.dataset.ay
+    }));
+    if (!items.length) {
+      alert('目前清單沒有可下載的個案。');
+      return;
+    }
+    if (!confirm(`確定要一鍵下載目前清單中的 ${items.length} 筆個案至本機「已存個案」嗎？（不會覆蓋目前畫面內容）`)) return;
+    batchDownloadCloudCases(items);
   }
   async function refreshCloudCases() {
     const listEl = document.getElementById('cloudCasesList');
