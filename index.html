@@ -9554,7 +9554,7 @@
 
       // 儲存所有 input 數值 (排除多選下拉內的 checkbox，因該狀態已由 multiSelects 獨立保存)
       const inputs = Array.from(secEl.querySelectorAll('input'))
-        .filter(inp => !inp.closest('.multi-select-menu'))
+        .filter(inp => !inp.closest('.multi-select-menu') && !inp.classList.contains('df-native-overlay'))
         .map(inp => inp.value);
 
       // 儲存所有 select 數值（日報三組訓練範疇下拉另存於 dailyCats，此處排除以免影響舊檔索引）
@@ -9848,10 +9848,12 @@
         // 5. 還原所有 input 數值
         if (Array.isArray(sData.inputs)) {
           Array.from(secEl.querySelectorAll('input'))
-            .filter(inp => !inp.closest('.multi-select-menu'))
+            .filter(inp => !inp.closest('.multi-select-menu') && !inp.classList.contains('df-native-overlay'))
             .forEach((inp, idx) => {
               if (sData.inputs[idx] !== undefined) inp.value = sData.inputs[idx];
             });
+          if (typeof normalizeDateFields === 'function') normalizeDateFields(secEl);
+          if (typeof attachNativeDateOverlays === 'function') attachNativeDateOverlays(secEl);
         }
 
         // 6. 還原所有 select 數值
