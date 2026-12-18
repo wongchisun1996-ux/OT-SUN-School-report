@@ -8592,6 +8592,24 @@
     mins = ((mins % 1440) + 1440) % 1440;
     return dailyPad2(Math.floor(mins / 60)) + ':' + dailyPad2(mins % 60);
   }
+  function dailySessionDurationMins(input) {
+    var school = '';
+    var page = (input && input.closest) ? input.closest('.daily-page') : null;
+    var sel = (page ? page.querySelector('select.sch-school-select') : null)
+      || document.querySelector('#daily-pages-container select.sch-school-select');
+    if (sel && sel.value) school = String(sel.value).trim();
+    if (!school) {
+      var inp = document.querySelector('input.sync-school');
+      if (inp && inp.value) school = String(inp.value).trim();
+    }
+    return school === '鄭觀應公立學校' ? 30 : 40;
+  }
+  function updateDailyTimeTitles() {
+    document.querySelectorAll('#daily-pages-container input.sch-time').forEach(function (t) {
+      var mins = dailySessionDurationMins(t);
+      t.title = '打開始時間（如 1330 或 13:30），完結時間自動加' + mins + '分鐘';
+    });
+  }
   function formatDailyTime(input) {
     if (!input) return;
     var raw = String(input.value || '').trim();
@@ -8601,7 +8619,7 @@
     var start = dailyParseHm(parts[0]);
     if (start === null) return;
     var end = parts.length > 1 ? dailyParseHm(parts[1]) : null;
-    if (end === null) end = start + 40;
+    if (end === null) end = start + dailySessionDurationMins(input);
     var out = dailyHmStr(start) + '-' + dailyHmStr(end);
     if (out !== raw) {
       input.value = out;
@@ -8623,6 +8641,7 @@
     if (val) {
       document.querySelectorAll('input.sync-school').forEach(function (inp) { inp.value = val; });
     }
+    if (typeof updateDailyTimeTitles === 'function') updateDailyTimeTitles();
     if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields();
   }
   document.addEventListener('change', function (e) {
@@ -8634,6 +8653,7 @@
     });
     t.classList.toggle('is-empty', !v);
     document.querySelectorAll('input.sync-school').forEach(function (inp) { inp.value = v; });
+    if (typeof updateDailyTimeTitles === 'function') updateDailyTimeTitles();
     if (typeof fitDailyHeaderFields === 'function') fitDailyHeaderFields();
     if (typeof scheduleAutosave === 'function') scheduleAutosave();
   });
