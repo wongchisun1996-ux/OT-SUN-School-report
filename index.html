@@ -7667,47 +7667,76 @@
     dfClosePop();
   }
   /* 報告頁的原生日期欄（評估／出生／開學日期）用同一個月曆彈窗 */
-  function dfOpenNative(nativeInput, anchorEl) {
+  function dfOpenNative(nativeInput) {
     if (!nativeInput) return;
-    dfCb = { dataset: { iso: nativeInput.value || '' }, _native: nativeInput, classList: { contains: function () { return false; } } };
-    var base = nativeInput.value ? new Date(nativeInput.value + 'T00:00:00') : new Date();
-    if (isNaN(base.getTime())) base = new Date();
-    dfCurY = base.getFullYear();
-    dfCurM = base.getMonth() + 1;
-    var pop = dfEnsurePop();
-    pop.hidden = false;
-    pop.style.display = 'block';
-    dfRenderPop();
-    var r = (anchorEl || nativeInput).getBoundingClientRect();
-    var pw = pop.offsetWidth, ph = pop.offsetHeight;
-    var left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - pw - 8));
-    var top = r.bottom + 6;
-    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
-    pop.style.left = left + 'px';
-    pop.style.top = top + 'px';
+    try {
+      if (typeof nativeInput.showPicker === 'function') nativeInput.showPicker();
+      else { nativeInput.focus(); nativeInput.click(); }
+    } catch (e) {
+      try { nativeInput.focus(); nativeInput.click(); } catch (err) {}
+    }
   }
   function dfClosePop() {
     if (dfPop) { dfPop.hidden = true; dfPop.style.display = 'none'; }
     dfCb = null;
   }
+  /* ===== 統一使用裝置原生日期選擇器（保留原有顯示格式與列印排版） ===== */
+  var dfNativeProxy = null;
+  function dfEnsureNativeProxy() {
+    if (dfNativeProxy) return dfNativeProxy;
+    var el = document.createElement('input');
+    el.type = 'date';
+    el.className = 'df-native-proxy no-print';
+    el.setAttribute('aria-hidden', 'true');
+    el.tabIndex = -1;
+    el.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;z-index:10001;border:0;padding:0;margin:0;';
+    el.addEventListener('change', function () {
+      var target = dfCb;
+      if (!target) return;
+      if (target._native) {
+        target._native.value = el.value || '';
+        target._native.dispatchEvent(new Event('input', { bubbles: true }));
+        target._native.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        setDateFieldValue(target, el.value || '');
+      }
+      dfCb = null;
+    });
+    el.addEventListener('blur', function () {
+      el.style.left = '-9999px';
+      el.style.top = '-9999px';
+      el.style.width = '1px';
+      el.style.height = '1px';
+      el.style.pointerEvents = 'none';
+    });
+    document.body.appendChild(el);
+    dfNativeProxy = el;
+    return el;
+  }
   function dfOpen(inp) {
     if (!inp) return;
     dfCb = inp;
-    var iso = inp.dataset.iso || '';
-    var base = iso ? new Date(iso + 'T00:00:00') : new Date();
-    dfCurY = base.getFullYear();
-    dfCurM = base.getMonth() + 1;
-    var pop = dfEnsurePop();
-    pop.hidden = false;
-    pop.style.display = 'block';
-    dfRenderPop();
-    var r = inp.getBoundingClientRect();
-    var pw = pop.offsetWidth, ph = pop.offsetHeight;
-    var left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - pw - 8));
-    var top = r.bottom + 6;
-    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
-    pop.style.left = left + 'px';
-    pop.style.top = top + 'px';
+    var iso = (inp.dataset && inp.dataset.iso) ? inp.dataset.iso : '';
+    var proxy = dfEnsureNativeProxy();
+    proxy.value = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : '';
+    var r = inp.getBoundingClientRect ? inp.getBoundingClientRect() : null;
+    if (r && r.width > 0 && r.height > 0) {
+      proxy.style.left = Math.max(0, r.left) + 'px';
+      proxy.style.top = Math.max(0, r.top) + 'px';
+      proxy.style.width = Math.max(24, r.width) + 'px';
+      proxy.style.height = Math.max(20, r.height) + 'px';
+      proxy.style.pointerEvents = 'auto';
+    }
+    try {
+      if (typeof proxy.showPicker === 'function') {
+        proxy.showPicker();
+      } else {
+        proxy.focus();
+        proxy.click();
+      }
+    } catch (e) {
+      try { proxy.focus(); proxy.click(); } catch (err) {}
+    }
   }
   function initDatePickers() {
     document.addEventListener('click', function (e) {
